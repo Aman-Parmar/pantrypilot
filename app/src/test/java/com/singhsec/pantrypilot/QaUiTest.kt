@@ -163,7 +163,6 @@ class QaUiTest {
         rule.onNodeWithContentDescription("Edit Weekly").performClick()
         assertEquals(2L, selected)
         rule.onNodeWithContentDescription("+ List").performClick()
-        rule.mainClock.advanceTimeBy(1000)
         rule.onNodeWithText("New list").assertExists()
         rule.onNodeWithText("Save as template (Pro)").assertExists()
     }
@@ -208,7 +207,6 @@ class QaUiTest {
         rule.onNodeWithContentDescription("Delete Soup").performClick()
         assertEquals("Soup", deleted?.title)
         rule.onNodeWithText("Save a recipe").performClick()
-        rule.mainClock.advanceTimeBy(1000)
         rule.onNodeWithText("Save recipe").assertExists()
         assertNull(saved)
     }
