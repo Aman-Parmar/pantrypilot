@@ -3,8 +3,8 @@
 Expiry-first pantry, auto shopping list, barcode add, recipes-lite, waste log,
 Wear OS list check-off. Fully on-device: no account, no server, no ads, and no
 INTERNET permission (CI verifies the merged manifest). Display name is
-PantryLedger because "Pantry Pilot" already exists on Google Play (see
-); repo and package keep the working name
+PantryLedger because "Pantry Pilot" already exists on Google Play; repo and
+package keep the working name
 `com.singhsec.pantrypilot`.
 
 - Phone: Kotlin + Compose Material 3, Room, DataStore, WorkManager, Glance
@@ -22,5 +22,4 @@ PantryLedger because "Pantry Pilot" already exists on Google Play (see
 
 Build proof is GitHub Actions CI (unit tests, lint, assembleDebug,
 bundleRelease, merged-manifest INTERNET check, Roborazzi screenshots in
-docs/screenshots/). Play submission pack: docs/play/ (listing, forms, billing,
-). We do not submit; the owner does.
+docs/screenshots/). Play submission pack: docs/play/ (listing, forms, billing).
