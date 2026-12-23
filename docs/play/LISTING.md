@@ -1,7 +1,7 @@
 # Play listing — PantryLedger
 
 - **Title (28/30 chars):** PantryLedger: Expiry & Lists
-- **Short description (74/80 chars):** Expiry-first pantry and auto shopping list. No account, fully offline.
+- **Short description (70/80 chars):** Expiry-first pantry and auto shopping list. No account, fully offline.
 - **Category:** Food & Drink (alt: Shopping / Productivity — Food & Drink fits expiry intent)
 - **Tags/keywords (ASO):** pantry inventory, expiry date tracker, food expiration reminder,
   grocery list, shopping list, food waste, fridge inventory, freezer inventory,
