@@ -22,11 +22,16 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val settings = SettingsStore(applicationContext).settings.first()
         if (!settings.remindersEnabled) return Result.success()
         val items = PantryDatabase.get(applicationContext).pantry().allOnce()
+        // Recently expired through the reminder window — not items expired
+        // months ago nagging every single day.
         val expiring = items.filter {
             val d = daysUntil(it.expiryEpochDay)
-            d != null && d <= settings.reminderDaysBefore
+            d != null && d in -3..settings.reminderDaysBefore.toLong()
         }.sortedBy { it.expiryEpochDay }
-        val low = items.filter { it.lowThreshold > 0 && it.quantity <= it.lowThreshold }
+        val expiringNames = expiring.map { it.name }.toSet()
+        val low = items.filter {
+            it.lowThreshold > 0 && it.quantity <= it.lowThreshold && it.name !in expiringNames
+        }
         if (expiring.isEmpty() && low.isEmpty()) return Result.success()
 
         val channelId = "pantry_reminders"
@@ -61,13 +66,20 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
 object Reminders {
     private const val WORK_NAME = "pantry_daily_reminder"
-    fun schedule(context: Context) {
+    /**
+     * KEEP by default: schedule() is called on every app launch and after edits,
+     * and UPDATE would keep pushing the next run out, starving reminders.
+     * Pass replace=true only when reminder settings actually change.
+     */
+    fun schedule(context: Context, replace: Boolean = false) {
         try {
         val request = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
             .setInitialDelay(2, TimeUnit.HOURS)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+            WORK_NAME,
+            if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP,
+            request)
         } catch (_: IllegalStateException) {
             // WorkManager provider unavailable (e.g. unit tests); reminders reschedule on next launch.
         }

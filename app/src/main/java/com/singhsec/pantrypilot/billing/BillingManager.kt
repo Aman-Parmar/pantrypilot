@@ -23,12 +23,21 @@ object Products {
 }
 
 data class OfferInfo(val productId: String, val title: String, val formattedPrice: String,
-                     val offerToken: String?, val isSubscription: Boolean)
+                     val offerToken: String?, val isSubscription: Boolean,
+                     val hasFreeTrial: Boolean = false)
 
 class BillingManager(context: Context) : PurchasesUpdatedListener {
     private val appContext = context.applicationContext
     private val _isPro = MutableStateFlow(false)
     val isPro: StateFlow<Boolean> = _isPro
+    /**
+     * Null until Play answers a purchases query successfully; then the true
+     * entitlement. Lets the caller refresh its offline cache in BOTH directions
+     * (a lapsed/refunded subscription must stop counting as Pro), while a
+     * Play-unavailable device keeps the last known cache.
+     */
+    private val _entitlementKnown = MutableStateFlow<Boolean?>(null)
+    val entitlementKnown: StateFlow<Boolean?> = _entitlementKnown
     private val _offers = MutableStateFlow<List<OfferInfo>>(emptyList())
     val offers: StateFlow<List<OfferInfo>> = _offers
     private val _message = MutableStateFlow<String?>(null)
@@ -57,13 +66,18 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
     private fun queryPurchases() {
         val subs = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
         val inapp = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
-        client.queryPurchasesAsync(subs) { _, subPurchases ->
-            client.queryPurchasesAsync(inapp) { _, inappPurchases ->
+        client.queryPurchasesAsync(subs) { subsResult, subPurchases ->
+            client.queryPurchasesAsync(inapp) { inappResult, inappPurchases ->
                 val all = subPurchases + inappPurchases
                 all.forEach { handlePurchase(it) }
-                _isPro.value = all.any {
+                val pro = all.any {
                     it.purchaseState == Purchase.PurchaseState.PURCHASED &&
                         it.products.any { p -> p in Products.SUBS || p == Products.LIFETIME }
+                }
+                _isPro.value = pro
+                if (subsResult.responseCode == BillingClient.BillingResponseCode.OK &&
+                    inappResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                    _entitlementKnown.value = pro
                 }
             }
         }
@@ -81,9 +95,11 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
         val found = mutableListOf<OfferInfo>()
         client.queryProductDetailsAsync(subParams) { _, result ->
             result.productDetailsList.forEach { d ->
-                val offer = d.subscriptionOfferDetails?.firstOrNull()
-                val price = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice ?: ""
-                found += OfferInfo(d.productId, d.title, price, offer?.offerToken, true)
+                val offer = preferredOffer(d)
+                val phases = offer?.pricingPhases?.pricingPhaseList.orEmpty()
+                val price = phases.lastOrNull()?.formattedPrice ?: ""
+                val trial = phases.any { it.priceAmountMicros == 0L }
+                found += OfferInfo(d.productId, d.title, price, offer?.offerToken, true, trial)
             }
             client.queryProductDetailsAsync(inappParams) { _, inappResult ->
                 inappResult.productDetailsList.forEach { d ->
@@ -103,7 +119,10 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
         client.queryProductDetailsAsync(params) { _, result ->
             val d = result.productDetailsList.firstOrNull() ?: run { _message.value = "Product not available yet."; return@queryProductDetailsAsync }
             val builder = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d)
-            offer.offerToken?.let { builder.setOfferToken(it) }
+            // Use the token from the fresh product details (trial offer preferred),
+            // falling back to the token captured when offers were listed.
+            val token = preferredOffer(d)?.offerToken ?: offer.offerToken
+            token?.let { builder.setOfferToken(it) }
             val flow = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(builder.build())).build()
             client.launchBillingFlow(activity, flow)
         }
@@ -117,8 +136,15 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
         }
     }
 
+    /** The offer with a free-trial phase if one exists, else the first offer. */
+    private fun preferredOffer(d: ProductDetails): ProductDetails.SubscriptionOfferDetails? =
+        d.subscriptionOfferDetails?.firstOrNull { offer ->
+            offer.pricingPhases.pricingPhaseList.any { it.priceAmountMicros == 0L }
+        } ?: d.subscriptionOfferDetails?.firstOrNull()
+
     private fun handlePurchase(purchase: Purchase) {
         if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return
+        if (purchase.products.none { it in Products.SUBS || it == Products.LIFETIME }) return
         if (!purchase.isAcknowledged) {
             val params = AcknowledgePurchaseParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build()
             client.acknowledgePurchase(params) { }

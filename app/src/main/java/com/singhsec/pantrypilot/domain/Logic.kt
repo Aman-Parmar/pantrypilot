@@ -78,18 +78,59 @@ fun convertUnit(qty: Double, from: String, to: String): Double? {
     return conv(grams) ?: conv(ml)
 }
 
-/** Price per 100 base units (100 g / 100 ml) or per item; null if unknown. */
+/** Price per 100 base units (100 g / 100 ml) or per single item; null if unknown/invalid. */
 fun pricePer100(priceCents: Long?, qty: Double, unit: String): Double? {
-    if (priceCents == null || qty <= 0) return null
+    if (priceCents == null || priceCents < 0 || !qty.isFinite() || qty <= 0) return null
     val inBase = convertUnit(qty, unit, "g") ?: convertUnit(qty, unit, "ml")
     return if (inBase != null && inBase > 0) priceCents / inBase * 100.0
+    else if (unit == "dozen") priceCents / (qty * 12.0)
     else priceCents / qty // per item/pack/etc.
+}
+
+/** Unit family for price comparison: only compare within a family. */
+fun unitFamily(unit: String): String = when (unit) {
+    "g", "kg", "oz", "lb" -> "weight"
+    "ml", "L", "fl oz" -> "volume"
+    else -> "count:$unit"
+}
+
+/** Label for the per-unit price [pricePer100] returns. */
+fun pricePerUnitLabel(unit: String): String = when (unitFamily(unit)) {
+    "weight" -> "per 100 g"
+    "volume" -> "per 100 ml"
+    else -> "per item"
+}
+
+/** Parse a user-typed price ("4.99") to cents, rounding; null if invalid/negative. */
+fun priceStringToCents(s: String): Long? {
+    val v = s.trim().toDoubleOrNull() ?: return null
+    if (!v.isFinite() || v < 0) return null
+    return (v * 100).roundToLong()
+}
+
+/** How much one tap of "use" removes, by unit (never 1 gram of flour). */
+fun useStep(unit: String): Double = when (unit) {
+    "g", "ml" -> 100.0
+    "kg", "L" -> 0.1
+    "lb" -> 0.25
+    else -> 1.0
+}
+
+/** Sensible rebuy quantity for auto-list suggestions (never 1 gram). */
+fun suggestedBuyQty(unit: String, lowThreshold: Double): Double {
+    val base = when (unit) {
+        "g", "ml" -> 500.0
+        "oz", "fl oz" -> 16.0
+        else -> 1.0
+    }
+    return maxOf(base, if (lowThreshold.isFinite()) lowThreshold else 0.0)
 }
 
 data class PriceOption(val label: String, val priceCents: Long, val qty: Double, val unit: String)
 
-/** Returns index of cheapest per-unit option, or -1 if not comparable. */
+/** Returns index of cheapest per-unit option, or -1 if not comparable (mixed unit families). */
 fun cheapestOption(options: List<PriceOption>): Int {
+    if (options.map { unitFamily(it.unit) }.distinct().size > 1) return -1
     var best = -1; var bestVal = Double.MAX_VALUE
     options.forEachIndexed { i, o ->
         val v = pricePer100(o.priceCents, o.qty, o.unit) ?: return@forEachIndexed
@@ -105,7 +146,8 @@ fun formatMoney(cents: Long): String {
 }
 
 fun formatQty(qty: Double): String =
-    if (qty == qty.roundToLong().toDouble()) qty.roundToLong().toString()
+    if (!qty.isFinite()) "0"
+    else if (qty == qty.roundToLong().toDouble()) qty.roundToLong().toString()
     else ("%.2f".format(qty)).trimEnd('0').trimEnd('.')
 
 fun normalizeName(name: String): String =
@@ -144,25 +186,34 @@ fun autoListSuggestions(
         val d = daysUntil(item.expiryEpochDay, today)
         when {
             isLowStock(item) -> out += AutoSuggestion(
-                item.name, 1.0, item.unit, item.category,
+                item.name, suggestedBuyQty(item.unit, item.lowThreshold), item.unit, item.category,
                 if (item.qty <= 0) "Out of stock" else "Low stock (${formatQty(item.qty)} ${item.unit} left)",
                 item.lastPriceCents)
-            d != null && d in 0..expiringDays.toLong() && item.qty > 0 -> out += AutoSuggestion(
-                item.name, 1.0, item.unit, item.category,
-                "Expiring ${expiryLabel(item.expiryEpochDay, today).lowercase()} — buy replacement",
+            d != null && d in -3..expiringDays.toLong() && item.qty > 0 -> out += AutoSuggestion(
+                item.name, suggestedBuyQty(item.unit, item.lowThreshold), item.unit, item.category,
+                if (d < 0) "Expired — buy replacement"
+                else "Expiring ${expiryLabel(item.expiryEpochDay, today).lowercase()} — buy replacement",
                 item.lastPriceCents)
         }
     }
     return out.distinctBy { normalizeName(it.name) }
 }
 
-/** Recipe-lite matching: ingredient present if a pantry item name contains it (or vice versa). */
+/**
+ * Recipe-lite matching on whole words (so "egg" does not match "eggplant" and
+ * "rice" does not match "licorice"): an ingredient counts as in stock when its
+ * words all appear in a pantry item name, or vice versa ("spinach" matches
+ * "baby spinach"). Simple trailing-s plural handling.
+ */
 fun recipeMatch(ingredients: List<String>, pantryNames: List<String>): Pair<List<String>, List<String>> {
-    val normPantry = pantryNames.map { normalizeName(it) }
+    fun tokens(name: String): Set<String> = normalizeName(name)
+        .split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+        .map { if (it.length > 3 && it.endsWith("s")) it.dropLast(1) else it }.toSet()
+    val pantryTokens = pantryNames.map { tokens(it) }.filter { it.isNotEmpty() }
     val have = mutableListOf<String>(); val missing = mutableListOf<String>()
     for (ing in ingredients.map { it.trim() }.filter { it.isNotEmpty() }) {
-        val n = normalizeName(ing)
-        val found = normPantry.any { it == n || it.contains(n) || n.contains(it) }
+        val t = tokens(ing)
+        val found = t.isNotEmpty() && pantryTokens.any { p -> p.containsAll(t) || t.containsAll(p) }
         if (found) have += ing else missing += ing
     }
     return have to missing

@@ -43,4 +43,26 @@ class ExportTest {
         assertEquals("Soup", bundle.recipes[0].title)
         assertEquals(429L, bundle.waste[0].valueCents)
     }
+
+    @Test fun importSanitizesUntrustedNumbers() {
+        val bundle = importJson(
+            "{\"pantry\":[{\"name\":\"Milk\",\"quantity\":-5,\"expiryEpochDay\":-99," +
+            "\"lastPriceCents\":-100,\"lowThreshold\":1e20}]," +
+            "\"recipes\":[{\"title\":\"\"}],\"waste\":[{\"itemName\":\"X\",\"atEpochDay\":0}]}")
+        assertEquals(1, bundle.pantry.size)
+        assertEquals(0.0, bundle.pantry[0].quantity, 0.001)
+        assertNull(bundle.pantry[0].expiryEpochDay)
+        assertNull(bundle.pantry[0].lastPriceCents)
+        assertTrue(bundle.pantry[0].lowThreshold <= 1_000_000.0)
+        assertTrue(bundle.recipes.isEmpty())
+        assertTrue(bundle.waste.isEmpty())
+        val csv = pantryFromCsv("name,quantity\nFlour,notanumber\nRice,-2\n")
+        assertEquals(1.0, csv[0].quantity, 0.001)
+        assertEquals(0.0, csv[1].quantity, 0.001)
+    }
+
+    @Test fun csvQuoteInsideUnquotedFieldIsLiteral() {
+        val rows = parseCsv("name,notes\nMilk,say \"hi\" ok\n")
+        assertEquals("say \"hi\" ok", rows[1][1])
+    }
 }

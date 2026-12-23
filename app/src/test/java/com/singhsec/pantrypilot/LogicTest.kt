@@ -85,4 +85,52 @@ class LogicTest {
         assertTrue(aisleOrder("Produce") < aisleOrder("Frozen"))
         assertTrue(aisleOrder("Frozen") < aisleOrder("Household"))
     }
+
+    @Test fun priceCompareRejectsMixedFamiliesAndBadInput() {
+        // 500 g vs 1 pack is not comparable; negative/NaN never wins.
+        assertEquals(-1, cheapestOption(listOf(
+            PriceOption("A", 499, 500.0, "g"), PriceOption("B", 50, 1.0, "pack"))))
+        assertNull(pricePer100(-100, 500.0, "g"))
+        assertNull(pricePer100(499, Double.NaN, "g"))
+        assertEquals(50.0, pricePer100(600, 1.0, "dozen")!!, 0.001) // 50c per egg
+        assertEquals("per 100 g", pricePerUnitLabel("kg"))
+        assertEquals("per 100 ml", pricePerUnitLabel("L"))
+        assertEquals("per item", pricePerUnitLabel("item"))
+        assertEquals(499L, priceStringToCents("4.99"))
+        assertEquals(500L, priceStringToCents("4.999"))
+        assertNull(priceStringToCents("-1"))
+        assertNull(priceStringToCents("abc"))
+    }
+
+    @Test fun useStepAndBuyQtyByUnit() {
+        assertEquals(100.0, useStep("g"), 0.001)
+        assertEquals(0.1, useStep("kg"), 0.001)
+        assertEquals(1.0, useStep("pack"), 0.001)
+        assertEquals(500.0, suggestedBuyQty("g", 0.0), 0.001)
+        assertEquals(16.0, suggestedBuyQty("fl oz", 0.0), 0.001)
+        assertEquals(6.0, suggestedBuyQty("item", 6.0), 0.001)
+        assertEquals("0", formatQty(Double.NaN))
+    }
+
+    @Test fun autoListSuggestsSensibleQuantitiesAndReplacements() {
+        val pantry = listOf(
+            PantrySnapshot(1, "Flour", 100.0, "g", "Pantry staples", null, 200.0, 349),
+            PantrySnapshot(2, "Milk", 1.0, "bottle", "Dairy & eggs",
+                today.minusDays(1).toEpochDay(), 0.0, 429),
+            PantrySnapshot(3, "Ancient jam", 1.0, "jar", "Pantry staples",
+                today.minusDays(90).toEpochDay(), 0.0, 299)
+        )
+        val suggestions = autoListSuggestions(pantry, emptySet(), today = today)
+        assertEquals(500.0, suggestions.first { it.name == "Flour" }.qty, 0.001)
+        assertTrue(suggestions.any { it.name == "Milk" && it.reason.contains("Expired") })
+        assertFalse(suggestions.any { it.name == "Ancient jam" })
+    }
+
+    @Test fun recipeMatchingIsWholeWord() {
+        val (have, missing) = recipeMatch(
+            listOf("Egg", "Rice", "Spinach", "Eggs"),
+            listOf("Eggplant", "Licorice", "Baby spinach"))
+        assertEquals(listOf("Spinach"), have)
+        assertEquals(listOf("Egg", "Rice", "Eggs"), missing)
+    }
 }

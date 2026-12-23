@@ -20,6 +20,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.singhsec.pantrypilot.MainActivity
 import com.singhsec.pantrypilot.data.PantryDatabase
+import com.singhsec.pantrypilot.domain.daysUntil
 import com.singhsec.pantrypilot.domain.expiryLabel
 import com.singhsec.pantrypilot.ui.DarkColorsForWidget
 import com.singhsec.pantrypilot.ui.LightColorsForWidget
@@ -28,9 +29,12 @@ class PantryWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val db = PantryDatabase.get(context)
         val pantry = db.pantry().allOnce()
-        val expiring = pantry.filter { it.expiryEpochDay != null }
+        val expiring = pantry
+            .filter { val d = daysUntil(it.expiryEpochDay); d != null && d <= 7 }
             .sortedBy { it.expiryEpochDay }.take(4)
-        val openListCount = db.lists().allItemsOnce().count { !it.checked }
+        val templateIds = db.lists().allListsOnce().filter { it.isTemplate }.map { it.id }.toSet()
+        val openListCount = db.lists().allItemsOnce()
+            .count { !it.checked && it.listId !in templateIds }
         provideContent {
             GlanceTheme(colors = ColorProviders(LightColorsForWidget, DarkColorsForWidget)) {
                 WidgetContent(expiring.map { it.name to expiryLabel(it.expiryEpochDay) }, openListCount)

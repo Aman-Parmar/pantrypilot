@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Privacy promise: pantry data never leaves the phone to a cloud backup.
+     Cloud backup is excluded entirely; direct device-to-device transfer
+     (user-initiated, local) may carry the database and settings.
+     The portable backup story is the in-app JSON/CSV export. -->
 <data-extraction-rules>
-    <cloud-backup><include domain="database" path="."/><include domain="file" path="."/></cloud-backup>
-    <device-transfer><include domain="database" path="."/><include domain="file" path="."/></device-transfer>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="." />
+        <include domain="sharedpref" path="." />
+        <include domain="file" path="." />
+    </device-transfer>
 </data-extraction-rules>

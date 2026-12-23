@@ -12,6 +12,8 @@ import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import androidx.room.withTransaction
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
 const val FREE_PANTRY_LIMIT = 50
@@ -51,39 +53,69 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
     fun showMessage(m: String) { _message.value = m }
     fun clearMessage() { _message.value = null }
 
+    // Watch sync is a Pro feature. Gate on the last known entitlement; until
+    // settings/billing have answered once, push nothing (never clear the watch
+    // on a cold-start race).
+    @Volatile private var proGate: Boolean? = null
+    @Volatile private var watchPushed = false
+
     init {
         billing.start()
         viewModelScope.launch {
-            billing.isPro.collect { pro -> if (pro) settingsStore.setProCached(true) }
-        }
-        viewModelScope.launch {
-            // Ensure a first list exists and keep watch/widget data fresh.
-            lists.collect { ls ->
-                if (ls.none { !it.isTemplate }) {
-                    db.lists().insertList(ShoppingList(name = "Groceries"))
+            // Refresh the offline Pro cache in both directions once Play answers:
+            // a lapsed or refunded subscription must stop counting as Pro.
+            billing.entitlementKnown.collect { known ->
+                if (known != null) {
+                    proGate = known
+                    settingsStore.setProCached(known)
                 }
             }
         }
         viewModelScope.launch {
-            combine(pantry, selectedListItems) { p, items -> p to items }.collect { (p, items) ->
-                WearSync.push(getApplication(), p, items)
-                try {
-                    com.singhsec.pantrypilot.widget.PantryWidget()
-                        .updateAll(getApplication())
-                } catch (_: Exception) { }
+            if (proGate == null) proGate = settingsStore.settings.first().proCached
+            // Ensure a first list exists (once — deleting lists later is respected).
+            if (db.lists().allListsOnce().none { !it.isTemplate }) {
+                db.lists().insertList(ShoppingList(name = "Groceries"))
             }
+        }
+        viewModelScope.launch {
+            combine(pantry, selectedListItems, isPro) { p, items, pro -> Triple(p, items, pro) }
+                .collect { (p, items, pro) ->
+                    val gate = proGate
+                    if (gate != null) {
+                        if (pro || gate) {
+                            WearSync.push(getApplication(), p, items); watchPushed = true
+                        } else if (watchPushed) {
+                            // Pro ended: clear the watch copy; phone data is untouched.
+                            WearSync.push(getApplication(), emptyList(), emptyList())
+                            watchPushed = false
+                        }
+                    }
+                    try {
+                        com.singhsec.pantrypilot.widget.PantryWidget()
+                            .updateAll(getApplication())
+                    } catch (_: Exception) { }
+                }
         }
     }
 
     fun selectList(id: Long) { _selectedListId.value = id }
 
-    /** Returns false if the free limit blocks a brand-new item (existing data untouched). */
-    fun savePantryItem(item: PantryItem, mergeDuplicates: Boolean = true) {
-        viewModelScope.launch {
-            if (item.id == 0L) {
-                val existing = if (mergeDuplicates) pantry.value.firstOrNull {
-                    mergeKey(it.name, it.unit, it.location) == mergeKey(item.name, item.unit, item.location)
-                } else null
+    /**
+     * False if the free limit blocks a brand-new item, so the editor stays open
+     * with the user's input intact instead of discarding it. Existing data is
+     * never touched by the limit.
+     */
+    fun savePantryItem(item: PantryItem, mergeDuplicates: Boolean = true): Boolean {
+        if (item.id == 0L) {
+            val existing = if (mergeDuplicates) pantry.value.firstOrNull {
+                mergeKey(it.name, it.unit, it.location) == mergeKey(item.name, item.unit, item.location)
+            } else null
+            if (existing == null && !isPro.value && pantry.value.size >= FREE_PANTRY_LIMIT) {
+                showMessage("Free plan holds $FREE_PANTRY_LIMIT pantry items. Pro removes the limit — your existing items stay yours either way.")
+                return false
+            }
+            viewModelScope.launch {
                 if (existing != null) {
                     db.pantry().update(existing.copy(
                         quantity = existing.quantity + item.quantity,
@@ -92,18 +124,18 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
                         lastPriceCents = item.lastPriceCents ?: existing.lastPriceCents,
                         updatedAt = System.currentTimeMillis()))
                     showMessage("Merged into existing ${existing.name}.")
-                    return@launch
+                } else {
+                    db.pantry().insert(item)
                 }
-                if (!isPro.value && pantry.value.size >= FREE_PANTRY_LIMIT) {
-                    showMessage("Free plan holds $FREE_PANTRY_LIMIT pantry items. Pro removes the limit — your existing items stay yours either way.")
-                    return@launch
-                }
-                db.pantry().insert(item)
-            } else {
-                db.pantry().update(item.copy(updatedAt = System.currentTimeMillis()))
+                Reminders.schedule(getApplication())
             }
-            Reminders.schedule(getApplication())
+        } else {
+            viewModelScope.launch {
+                db.pantry().update(item.copy(updatedAt = System.currentTimeMillis()))
+                Reminders.schedule(getApplication())
+            }
         }
+        return true
     }
 
     fun deletePantryItem(item: PantryItem) { viewModelScope.launch { db.pantry().delete(item) } }
@@ -119,32 +151,45 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun useOne(item: PantryItem) {
         viewModelScope.launch {
-            val left = item.quantity - 1
-            if (left <= 0) finishItem(item, thrownAway = false)
+            val left = item.quantity - useStep(item.unit)
+            if (left <= 0.0001) finishItem(item, thrownAway = false)
             else db.pantry().update(item.copy(quantity = left, updatedAt = System.currentTimeMillis()))
         }
     }
 
-    fun createList(name: String, isTemplate: Boolean = false) {
+    /** False if the free limit blocks creation, so the dialog can stay open. */
+    fun createList(name: String, isTemplate: Boolean = false): Boolean {
+        val realLists = lists.value.count { !it.isTemplate }
+        if (!isPro.value && !isTemplate && realLists >= FREE_LIST_LIMIT) {
+            showMessage("Free plan includes 1 shopping list. Pro adds unlimited lists and templates.")
+            return false
+        }
+        if (!isPro.value && isTemplate) {
+            showMessage("Templates are a Pro feature.")
+            return false
+        }
         viewModelScope.launch {
-            val realLists = lists.value.count { !it.isTemplate }
-            if (!isPro.value && !isTemplate && realLists >= FREE_LIST_LIMIT) {
-                showMessage("Free plan includes 1 shopping list. Pro adds unlimited lists and templates.")
-                return@launch
-            }
-            if (!isPro.value && isTemplate) {
-                showMessage("Templates are a Pro feature.")
-                return@launch
-            }
-            val id = db.lists().insertList(ShoppingList(name = name.ifBlank { "List" }, isTemplate = isTemplate))
+            val id = db.lists().insertList(ShoppingList(name = name.trim().ifBlank { "List" }, isTemplate = isTemplate))
             if (!isTemplate) _selectedListId.value = id
+        }
+        return true
+    }
+
+    fun deleteList(list: ShoppingList) {
+        viewModelScope.launch {
+            db.lists().deleteList(list)
+            if (_selectedListId.value == list.id) _selectedListId.value = null
         }
     }
 
-    fun deleteList(list: ShoppingList) { viewModelScope.launch { db.lists().deleteList(list) } }
-
+    /** The list being viewed/edited (may be a template while editing it). */
     fun currentListId(): Long? = _selectedListId.value
         ?: lists.value.firstOrNull { !it.isTemplate }?.id
+
+    /** The shopping list auto-add/template/missing-ingredients should target: never a template. */
+    fun currentRealListId(): Long? =
+        lists.value.firstOrNull { it.id == _selectedListId.value && !it.isTemplate }?.id
+            ?: lists.value.firstOrNull { !it.isTemplate }?.id
 
     fun addListItem(name: String, qty: Double = 1.0, unit: String = "item",
                     category: String = "Other", priceCents: Long? = null, listId: Long? = currentListId()) {
@@ -170,9 +215,12 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
     /** Pro: auto-add low-stock + expiring staples to the current list. */
     fun autoAddToList() {
         if (!isPro.value) { showMessage("Auto-list is a Pro feature."); return }
-        val id = currentListId() ?: return
+        val id = currentRealListId() ?: return
         viewModelScope.launch {
-            val onList = selectedListItems.value.map { normalizeName(it.name) }.toSet()
+            // Checked-off items do not block a fresh suggestion.
+            val onList = db.lists().allItemsOnce()
+                .filter { it.listId == id && !it.checked }
+                .map { normalizeName(it.name) }.toSet()
             val suggestions = autoListSuggestions(
                 pantry.value.map { PantrySnapshot(it.id, it.name, it.quantity, it.unit, it.category, it.expiryEpochDay, it.lowThreshold, it.lastPriceCents) },
                 onList)
@@ -186,10 +234,13 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun applyTemplate(template: ShoppingList) {
-        val id = currentListId() ?: return
+        if (!isPro.value) { showMessage("Templates are a Pro feature."); return }
+        val id = currentRealListId() ?: return
         viewModelScope.launch {
             val items = db.lists().allItemsOnce().filter { it.listId == template.id }
-            val onList = selectedListItems.value.map { normalizeName(it.name) }.toSet()
+            val onList = db.lists().allItemsOnce()
+                .filter { it.listId == id && !it.checked }
+                .map { normalizeName(it.name) }.toSet()
             var added = 0
             items.filter { normalizeName(it.name) !in onList }.forEach {
                 db.lists().insertItem(it.copy(id = 0, listId = id, checked = false)); added++
@@ -206,12 +257,26 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteRecipe(recipe: Recipe) { viewModelScope.launch { db.recipes().delete(recipe) } }
 
     fun addMissingToList(missing: List<String>) {
-        missing.forEach { addListItem(it) }
-        showMessage("Added ${missing.size} missing ingredient(s) to your list.")
+        val id = currentRealListId()
+        if (id == null) { showMessage("Create a shopping list first."); return }
+        viewModelScope.launch {
+            val onList = db.lists().allItemsOnce()
+                .filter { it.listId == id && !it.checked }
+                .map { normalizeName(it.name) }.toSet()
+            val toAdd = missing.distinctBy { normalizeName(it) }
+                .filter { normalizeName(it) !in onList }
+            toAdd.forEach { name ->
+                db.lists().insertItem(ListItem(listId = id, name = name.trim()))
+            }
+            showMessage(
+                if (toAdd.isEmpty()) "Those ingredients are already on your list."
+                else "Added ${toAdd.size} missing ingredient(s) to your list.")
+        }
     }
 
     fun seedStarterPantry() {
         viewModelScope.launch {
+            if (db.pantry().count() > 0) { settingsStore.setOnboarded(true); return@launch }
             val today = LocalDate.now()
             val starter = listOf(
                 Triple("Milk", "Dairy & eggs", "Fridge"), Triple("Eggs", "Dairy & eggs", "Fridge"),
@@ -222,7 +287,7 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
             )
             starter.forEach { (name, cat, loc) ->
                 db.pantry().insert(PantryItem(name = name, category = cat, location = loc,
-                    quantity = 1.0, lowThreshold = 1.0,
+                    quantity = 1.0, lowThreshold = 0.0,
                     expiryEpochDay = today.plusDays(suggestedShelfLifeDays(cat, loc).toLong()).toEpochDay()))
             }
             settingsStore.setOnboarded(true)
@@ -235,11 +300,15 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
     fun setReminders(v: Boolean) {
         viewModelScope.launch {
             settingsStore.setReminders(v)
-            if (v) Reminders.schedule(getApplication()) else Reminders.cancel(getApplication())
+            if (v) Reminders.schedule(getApplication(), replace = true)
+            else Reminders.cancel(getApplication())
         }
     }
     fun setReminderDays(v: Int) {
-        viewModelScope.launch { settingsStore.setReminderDays(v); Reminders.schedule(getApplication()) }
+        viewModelScope.launch {
+            settingsStore.setReminderDays(v)
+            Reminders.schedule(getApplication(), replace = true)
+        }
     }
 
     suspend fun exportJsonString(): String = exportJson(
@@ -253,17 +322,21 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 if (isJson) {
                     val bundle = importJson(text)
-                    bundle.pantry.forEach { db.pantry().insert(it) }
-                    bundle.lists.forEach { (list, items) ->
-                        val newId = db.lists().insertList(list)
-                        items.forEach { db.lists().insertItem(it.copy(listId = newId)) }
+                    db.withTransaction {
+                        bundle.pantry.forEach { db.pantry().insert(it) }
+                        bundle.lists.forEach { (list, items) ->
+                            val newId = db.lists().insertList(list)
+                            items.forEach { db.lists().insertItem(it.copy(listId = newId)) }
+                        }
+                        bundle.recipes.forEach { db.recipes().insert(it) }
+                        bundle.waste.forEach { db.waste().insert(it) }
                     }
-                    bundle.recipes.forEach { db.recipes().insert(it) }
-                    bundle.waste.forEach { db.waste().insert(it) }
+                    Reminders.schedule(getApplication())
                     showMessage("Imported ${bundle.pantry.size} pantry items, ${bundle.lists.size} lists, ${bundle.recipes.size} recipes.")
                 } else {
                     val items = pantryFromCsv(text)
-                    items.forEach { db.pantry().insert(it) }
+                    db.withTransaction { items.forEach { db.pantry().insert(it) } }
+                    Reminders.schedule(getApplication())
                     showMessage("Imported ${items.size} pantry items from CSV.")
                 }
             } catch (e: Exception) {

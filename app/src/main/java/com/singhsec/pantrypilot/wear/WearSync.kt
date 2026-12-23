@@ -5,7 +5,9 @@ import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.singhsec.pantrypilot.data.ListItem
 import com.singhsec.pantrypilot.data.PantryItem
+import com.singhsec.pantrypilot.domain.daysUntil
 import com.singhsec.pantrypilot.domain.expiryLabel
+import com.singhsec.pantrypilot.domain.formatQty
 
 /**
  * Phone -> watch via Wearable Data Layer (no server). Payload is plain
@@ -17,14 +19,15 @@ object WearSync {
     const val PATH = "/pantry/state"
     fun push(context: Context, pantry: List<PantryItem>, listItems: List<ListItem>) {
         try {
+            fun clean(v: String) = v.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
             val listText = listItems.joinToString("\n") {
-                "${it.id}\t${it.name}\t${it.quantity}\t${it.unit}\t${if (it.checked) 1 else 0}"
+                "${it.id}\t${clean(it.name)}\t${formatQty(it.quantity)}\t${clean(it.unit)}\t${if (it.checked) 1 else 0}"
             }
             val expiringText = pantry
-                .filter { it.expiryEpochDay != null }
+                .filter { val d = daysUntil(it.expiryEpochDay); d != null && d <= 7 }
                 .sortedBy { it.expiryEpochDay }
                 .take(8)
-                .joinToString("\n") { "${it.name}\t${expiryLabel(it.expiryEpochDay)}" }
+                .joinToString("\n") { "${clean(it.name)}\t${expiryLabel(it.expiryEpochDay)}" }
             val request = PutDataMapRequest.create(PATH).apply {
                 dataMap.putString("list", listText)
                 dataMap.putString("expiring", expiringText)
