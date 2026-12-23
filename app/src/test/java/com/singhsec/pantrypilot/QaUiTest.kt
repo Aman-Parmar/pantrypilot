@@ -37,6 +37,17 @@ class QaUiTest {
         fetchSemanticsNode().config[SemanticsActions.OnClick].action?.invoke()
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
     }
+    private fun unregisterIdling(): List<androidx.test.espresso.IdlingResource> {
+        val registry = androidx.test.espresso.IdlingRegistry.getInstance()
+        val resources = registry.resources.toList()
+        resources.forEach { registry.unregister(it) }
+        return resources
+    }
+    private fun restoreIdling(resources: List<androidx.test.espresso.IdlingResource>) {
+        val registry = androidx.test.espresso.IdlingRegistry.getInstance()
+        resources.forEach { registry.register(it) }
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+    }
     private fun SemanticsNodeInteraction.setTextDirect(text: String) {
         fetchSemanticsNode().config[SemanticsActions.SetText].action
             ?.invoke(AnnotatedString(text))
@@ -178,11 +189,14 @@ class QaUiTest {
         assertEquals(2L, selected)
         rule.onNodeWithContentDescription("+ List").performClick()
         rule.onNodeWithText("New list").assertExists()
-        rule.onNodeWithText("Create").clickDirect()
-        // Blocked creation keeps the dialog (and the typed name) alive.
-        rule.onNodeWithText("New list").assertExists()
-        rule.onNodeWithText("Cancel").clickDirect()
-        rule.onNodeWithText("New list").assertDoesNotExist()
+        val idle = unregisterIdling()
+        try {
+            rule.onNodeWithText("Create").clickDirect()
+            // Blocked creation keeps the dialog (and the typed name) alive.
+            rule.onNodeWithText("New list").assertExists()
+            rule.onNodeWithText("Cancel").clickDirect()
+            rule.onNodeWithText("New list").assertDoesNotExist()
+        } finally { restoreIdling(idle) }
     }
 
     @Test fun listsDeleteConfirm() {
@@ -225,10 +239,13 @@ class QaUiTest {
         rule.onNodeWithContentDescription("Delete Soup").performClick()
         assertEquals("Soup", deleted?.title)
         rule.onNodeWithText("Save a recipe").performClick()
-        val fields = rule.onAllNodes(hasSetTextAction())
-        fields[0].setTextDirect("Pancakes")
-        fields[1].setTextDirect("Flour\nEggs")
-        rule.onNodeWithText("Save").clickDirect()
+        val idle = unregisterIdling()
+        try {
+            val fields = rule.onAllNodes(hasSetTextAction())
+            fields[0].setTextDirect("Pancakes")
+            fields[1].setTextDirect("Flour\nEggs")
+            rule.onNodeWithText("Save").clickDirect()
+        } finally { restoreIdling(idle) }
         assertEquals("Pancakes", saved?.title)
         assertEquals("Flour\nEggs", saved?.ingredients)
     }
