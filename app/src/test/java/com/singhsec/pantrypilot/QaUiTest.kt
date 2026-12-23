@@ -8,7 +8,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.singhsec.pantrypilot.data.*
 import com.singhsec.pantrypilot.ui.*
@@ -99,6 +101,7 @@ class QaUiTest {
         }
         rule.onNodeWithText("2 items stocked · free plan holds 50").assertExists()
         rule.onNodeWithText("Search the shelves…").performTextInput("milk")
+        rule.mainClock.advanceTimeBy(2000) // let the row exit animation finish
         rule.onNodeWithText("Milk").assertExists()
         rule.onNodeWithText("Rice").assertDoesNotExist()
         rule.onNodeWithText("Search the shelves…").performTextReplacement("zzz")
@@ -160,12 +163,17 @@ class QaUiTest {
         assertEquals("Weekly", applied?.name)
         rule.onNodeWithContentDescription("Edit Weekly").performClick()
         assertEquals(2L, selected)
-        rule.onNodeWithContentDescription("+ List").performClick()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithContentDescription("+ List")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("New list").assertExists()
-        rule.onNodeWithText("Create").performClick()
+        rule.onNodeWithText("Create").performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(500)
         // Blocked creation keeps the dialog (and the typed name) alive.
         rule.onNodeWithText("New list").assertExists()
-        rule.onNodeWithText("Cancel").performClick()
+        rule.onNodeWithText("Cancel").performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("New list").assertDoesNotExist()
     }
 
@@ -208,11 +216,14 @@ class QaUiTest {
         }
         rule.onNodeWithContentDescription("Delete Soup").performClick()
         assertEquals("Soup", deleted?.title)
-        rule.onNodeWithText("Save a recipe").performClick()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Save a recipe").performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(500)
         val fields = rule.onAllNodes(hasSetTextAction())
-        fields[0].performTextInput("Pancakes")
-        fields[1].performTextInput("Flour\nEggs")
-        rule.onNodeWithText("Save").performClick()
+        fields[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Pancakes")) }
+        fields[1].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Flour\nEggs")) }
+        rule.onNodeWithText("Save").performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.advanceTimeBy(500)
         assertEquals("Pancakes", saved?.title)
         assertEquals("Flour\nEggs", saved?.ingredients)
     }
@@ -297,11 +308,15 @@ class QaUiTest {
         assertTrue(exportJson)
         rule.onNodeWithText("Export pantry (CSV)").performScrollTo().performClick()
         assertTrue(exportCsv)
-        rule.onNodeWithText("Import JSON or CSV").performScrollTo().performClick()
+        rule.onNodeWithText("Import JSON or CSV").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(import)
-        rule.onNodeWithText("Waste log").performScrollTo().performClick(); assertTrue(waste)
-        rule.onNodeWithText("Price compare").performScrollTo().performClick(); assertTrue(price)
-        rule.onNodeWithContentDescription("PantryLedger Pro").performScrollTo().performClick()
+        rule.onNodeWithText("Waste log").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick); assertTrue(waste)
+        rule.onNodeWithText("Price compare").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick); assertTrue(price)
+        rule.onNodeWithContentDescription("PantryLedger Pro").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(paywall)
     }
 

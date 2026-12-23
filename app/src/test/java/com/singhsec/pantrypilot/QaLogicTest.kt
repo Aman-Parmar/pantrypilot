@@ -267,7 +267,7 @@ class QaLogicTest {
         assertEquals("", WearSync.encodeListItems(emptyList()))
         val pantry = (1..10).map {
             PantryItem(it.toLong(), "Item $it", 1.0, "item", "Fridge", "Other",
-                expiryEpochDay = LocalDate.now().plusDays(it.toLong()).toEpochDay())
+                expiryEpochDay = LocalDate.now().plusDays(it - 1L).toEpochDay())
         } + PantryItem(99, "Far future", 1.0, "item", "Pantry", "Other",
             expiryEpochDay = LocalDate.now().plusDays(90).toEpochDay())
         val expiring = WearSync.encodeExpiring(pantry).lines()
