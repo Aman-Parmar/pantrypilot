@@ -152,7 +152,7 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
                     Icon(Icons.Filled.QrCodeScanner, contentDescription = null, tint = p.leaf)
                     Column {
                         MonoText(scannedBarcode, 14, p.ink)
-                        Text("Scanned on-device. Name it once and duplicates merge automatically.",
+                        Text("Scanned on-device.",
                             style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
                     }
                 }
@@ -264,8 +264,6 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
                     shape = RoundedCornerShape(16.dp), colors = fieldColors(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
-            Text("At or below the low-stock amount, auto-list suggests rebuying.",
-                style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
 
             OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(),
                 label = { Text("Notes") }, shape = RoundedCornerShape(16.dp),

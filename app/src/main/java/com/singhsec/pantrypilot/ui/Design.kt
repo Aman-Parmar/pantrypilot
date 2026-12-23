@@ -437,15 +437,6 @@ fun ShelfSectionHeader(location: String, count: Int) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(color))
             Text(location, style = MaterialTheme.typography.headlineSmall, color = p.ink)
             MonoText("$count", 13, p.inkSoft)
-            Spacer(Modifier.weight(1f))
-            Text(when (location) {
-                "Fridge" -> "cold & quick"
-                "Freezer" -> "the deep freeze"
-                "Pantry" -> "shelf-stable"
-                "Counter" -> "out in the open"
-                "Cellar" -> "cool & dark"
-                else -> ""
-            }, style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
         }
         Spacer(Modifier.height(6.dp))
         Canvas(Modifier.fillMaxWidth().height(8.dp)) {
@@ -567,8 +558,6 @@ fun ScanHero(onClick: () -> Unit, modifier: Modifier = Modifier, proLocked: Bool
             Eyebrow(if (proLocked) "Pro · fastest way in" else "Fastest way in", p.amber)
             Text("Scan to stock", style = MaterialTheme.typography.headlineMedium,
                 color = Color(0xFFFFF6E8))
-            Text("Point, beep, shelved.", style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFFD8E8D2))
         }
     }
 }

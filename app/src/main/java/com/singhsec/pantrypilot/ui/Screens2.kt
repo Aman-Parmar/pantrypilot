@@ -53,8 +53,7 @@ fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolea
         item {
             Masthead(
                 eyebrow = "From your own shelves",
-                title = "Cook from\nthe pantry",
-                standfirst = "Your saved recipes, checked against what you actually have. No recipe database, no server.")
+                title = "Cook from\nthe pantry")
             Spacer(Modifier.height(14.dp))
             LeafButton(if (isPro) "Save a recipe" else "Save a recipe (Pro)",
                 { if (isPro) showNew = true else onUpgrade() },
@@ -198,8 +197,7 @@ fun WasteScreen(waste: List<WasteEntry>, isPro: Boolean, onUpgrade: () -> Unit) 
         item {
             Masthead(
                 eyebrow = "The honest scoreboard",
-                title = "Waste log",
-                standfirst = "Used up vs thrown away, from your own log. No scores, no judgement — just the tally.")
+                title = "Waste log")
         }
         if (!isPro) {
             item {
@@ -229,8 +227,6 @@ fun WasteScreen(waste: List<WasteEntry>, isPro: Boolean, onUpgrade: () -> Unit) 
                         MonoText(formatMoney(stats.thrownValueCents), 20, p.clay,
                             FontWeight.Bold)
                     }
-                    Text("Every point above last month is money that stayed in your pocket.",
-                        style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
                 }
             }
         }
@@ -307,8 +303,7 @@ fun PriceCalcScreen() {
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Masthead(
             eyebrow = "Shelf-edge maths",
-            title = "Which pack\nis cheaper?",
-            standfirst = "Enter both shelf prices and sizes. The ledger does the per-unit sums.")
+            title = "Which pack\nis cheaper?")
         FlowRowChips(listOf("g", "kg", "oz", "lb", "ml", "L", "fl oz", "item"), unit) { unit = it }
         PriceTicket("A", aPrice, { aPrice = it }, aQty, { aQty = it }, unit, best == 0,
             options.getOrNull(0))
@@ -553,11 +548,11 @@ fun OnboardingScreen(onStarter: () -> Unit, onEmpty: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             listOf(
                 "01" to ("Expiry-first shelf" to
-                    "Fridge, freezer and pantry sorted by what to use first, with reminders before dates pass."),
+                    "Sorted by what to use first."),
                 "02" to ("A list that builds itself" to
-                    "Low stock and expiring staples turn into your shopping list. Check it off on your watch."),
+                    "Low stock builds your list. Check off on your watch."),
                 "03" to ("Private by design" to
-                    "No account, no server, no ads. The app has no internet permission — your kitchen stays on your phone."),
+                    "No account, no server, no internet permission."),
             ).forEach { (number, pair) ->
                 val (title, body) = pair
                 LedgerRule()
@@ -575,8 +570,6 @@ fun OnboardingScreen(onStarter: () -> Unit, onEmpty: () -> Unit) {
         }
         LeafButton("Stock my first shelf", onStarter, Modifier.fillMaxWidth(),
             Icons.Filled.ShoppingBasket)
-        Text("A starter pantry in under a minute — edit or delete anything.",
-            style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
         QuietButton("Start with empty shelves", onEmpty, Modifier.fillMaxWidth())
         Text("Shelf-life dates we suggest are estimates — the date printed on the package always wins.",
             style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
@@ -632,8 +625,6 @@ fun MoreScreen(settings: AppSettings, isPro: Boolean,
                                 onClick = { onDarkMode(v) })
                         }
                 }
-                Text("Dark mode is deep green-black, like the pantry at night.",
-                    style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
             }
         }
         item {
@@ -642,8 +633,6 @@ fun MoreScreen(settings: AppSettings, isPro: Boolean,
                     Column(Modifier.weight(1f)) {
                         Text("Daily nudge", style = MaterialTheme.typography.titleMedium,
                             color = p.ink)
-                        Text("Food to use first and low stock, once a day.",
-                            style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
                     }
                     Switch(checked = settings.remindersEnabled, onCheckedChange = {
                         onReminders(it); if (it) onRequestNotifications()
@@ -660,8 +649,7 @@ fun MoreScreen(settings: AppSettings, isPro: Boolean,
         }
         item {
             SettingsSection("Your data") {
-                Text("Export is always free. Files go wherever you choose — that is the " +
-                    "backup story, since there is no server.",
+                Text("Export is always free.",
                     style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
                 LeafButton("Export everything (JSON)", onExportJson,
                     Modifier.fillMaxWidth(), Icons.Filled.FileDownload)

@@ -70,14 +70,12 @@ fun HomeScreen(pantry: List<PantryItem>, openListCount: Int, isPro: Boolean,
                 eyebrow = "PantryLedger · ${todayLine()}",
                 title = "Use first,\nwaste less.",
                 standfirst = when {
-                    expired > 0 -> if (expired == 1)
-                        "1 item past its date — check it first. Everything stays on this phone."
-                    else "$expired items past their dates — check them first. Everything stays on this phone."
-                    expiringSoon > 0 -> if (expiringSoon == 1)
-                        "1 item wants using in the next 3 days. Everything stays on this phone."
-                    else "$expiringSoon items want using in the next 3 days. Everything stays on this phone."
-                    pantry.isEmpty() -> "Your shelves are bare. Stock the first one and dates sort themselves."
-                    else -> "Nothing urgent. The shelf is in good shape — everything stays on this phone."
+                    expired > 0 -> if (expired == 1) "1 item past its date."
+                    else "$expired items past their dates."
+                    expiringSoon > 0 -> if (expiringSoon == 1) "1 item to use in the next 3 days."
+                    else "$expiringSoon items to use in the next 3 days."
+                    pantry.isEmpty() -> "Your shelves are bare."
+                    else -> "Nothing urgent."
                 })
         }
         item {
@@ -100,7 +98,6 @@ fun HomeScreen(pantry: List<PantryItem>, openListCount: Int, isPro: Boolean,
             Row(verticalAlignment = Alignment.Bottom) {
                 Text("The use-first shelf", style = MaterialTheme.typography.headlineMedium,
                     color = p.ink, modifier = Modifier.weight(1f))
-                Text("soonest first", style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
             }
         }
         if (useFirst.isEmpty()) {
@@ -243,8 +240,7 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Masthead(
                 eyebrow = "Receipt · grouped by aisle",
-                title = "The list",
-                standfirst = "Check things off as they land in the basket — here or on your watch.")
+                title = "The list")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 realLists.forEach { list ->
