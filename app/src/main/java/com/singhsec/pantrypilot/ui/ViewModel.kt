@@ -8,6 +8,7 @@ import com.singhsec.pantrypilot.data.*
 import com.singhsec.pantrypilot.domain.*
 import com.singhsec.pantrypilot.reminders.Reminders
 import com.singhsec.pantrypilot.wear.WearSync
+import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -66,6 +67,10 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             combine(pantry, selectedListItems) { p, items -> p to items }.collect { (p, items) ->
                 WearSync.push(getApplication(), p, items)
+                try {
+                    com.singhsec.pantrypilot.widget.PantryWidget()
+                        .updateAll(getApplication())
+                } catch (_: Exception) { }
             }
         }
     }

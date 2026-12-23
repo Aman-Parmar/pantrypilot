@@ -98,6 +98,18 @@ class ScreenshotTest {
             onPriceCalc = {}, onPaywall = {}, onRequestNotifications = {})
     }
 
+    @Test fun homeDark() {
+        composeRule.setContent {
+            PantryTheme("dark") {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    HomeScreen(DemoData.pantry, openListCount = 5, isPro = true,
+                        onItem = {}, onUseOne = {}, onAutoList = {}, onGoLists = {}, onGoPantry = {})
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/12-home-dark.png")
+    }
+
     /** Watch UI preview at watch size (round). Real Wear screenshots need a watch/emulator. */
     @Test fun watch() {
         composeRule.setContent {

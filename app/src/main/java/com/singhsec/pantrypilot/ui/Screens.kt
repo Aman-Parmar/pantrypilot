@@ -188,8 +188,8 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
     var showNewList by remember { mutableStateOf(false) }
     val realLists = lists.filter { !it.isTemplate }
     val templates = lists.filter { it.isTemplate }
-    val current = realLists.firstOrNull { it.id == selectedId } ?: realLists.firstOrNull()
-    val total = items.filter { !it.checked }.sumOf { (it.priceCents ?: 0) * it.quantity.toLong().coerceAtLeast(1) }
+    val current = lists.firstOrNull { it.id == selectedId } ?: realLists.firstOrNull()
+    val total = items.filter { !it.checked }.sumOf { ((it.priceCents ?: 0) * it.quantity).toLong() }
     val grouped = items.groupBy { it.category }.entries.sortedBy { aisleOrder(it.key) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
@@ -224,6 +224,7 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     templates.forEach { t ->
                         AssistChip(onClick = { onApplyTemplate(t) }, label = { Text("Use ${t.name}") })
+                        AssistChip(onClick = { onSelect(t.id) }, label = { Text("Edit ${t.name}") })
                     }
                 }
             }

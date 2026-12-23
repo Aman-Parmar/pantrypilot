@@ -45,6 +45,11 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             .setContentText(lines.firstOrNull() ?: "")
             .setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
             .setAutoCancel(true)
+            .setContentIntent(android.app.PendingIntent.getActivity(
+                applicationContext, 0,
+                android.content.Intent(applicationContext,
+                    com.singhsec.pantrypilot.MainActivity::class.java),
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE))
             .build()
         if (ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS)
             == PackageManager.PERMISSION_GRANTED) {

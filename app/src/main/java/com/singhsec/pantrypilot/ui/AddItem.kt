@@ -1,3 +1,5 @@
+@file:OptIn(androidx.camera.core.ExperimentalGetImage::class)
+
 package com.singhsec.pantrypilot.ui
 
 import android.Manifest
@@ -46,9 +48,12 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
     var price by remember { mutableStateOf(initial?.lastPriceCents?.let { "%.2f".format(it / 100.0) } ?: "") }
     var notes by remember { mutableStateOf(initial?.notes ?: "") }
     var expiryDay by remember {
-        mutableStateOf(initial?.expiryEpochDay
+        mutableStateOf<Long?>(initial?.expiryEpochDay
             ?: LocalDate.now().plusDays(suggestedShelfLifeDays(category, location).toLong()).toEpochDay())
     }
+    var photoUri by remember { mutableStateOf(initial?.photoUri) }
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()) { uri -> if (uri != null) photoUri = uri.toString() }
     var showDatePicker by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -85,14 +90,18 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Expiry date", style = MaterialTheme.typography.titleMedium)
-                        Text("${LocalDate.ofEpochDay(expiryDay)} · ${expiryLabel(expiryDay)}",
+                        Text(if (expiryDay == null) "No expiry date"
+                             else "${LocalDate.ofEpochDay(expiryDay!!)} · ${expiryLabel(expiryDay)}",
                             style = MaterialTheme.typography.bodyMedium)
                         Text("Pre-filled from a typical shelf-life estimate for $category in the ${location.lowercase()}. " +
                             "Estimates only — the printed package date wins.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    OutlinedButton(onClick = { showDatePicker = true }) { Text("Change") }
+                    Column {
+                        OutlinedButton(onClick = { showDatePicker = true }) { Text("Change") }
+                        TextButton(onClick = { expiryDay = null }) { Text("No date") }
+                    }
                 }
             }
         }
@@ -101,6 +110,11 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
             supportingText = { Text("Auto-list suggests rebuying at or below this quantity.") },
             singleLine = true)
         OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("Notes") })
+        OutlinedButton(onClick = { photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.PhotoCamera, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(if (photoUri == null) "Add a photo (optional, stays on phone)" else "Photo attached — tap to change")
+        }
         Button(onClick = {
             if (name.isBlank()) return@Button
             onSave(PantryItem(
@@ -110,7 +124,7 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
                 category = category, expiryEpochDay = expiryDay,
                 lowThreshold = lowThreshold.toDoubleOrNull() ?: 0.0,
                 barcode = scannedBarcode ?: initial?.barcode,
-                photoUri = initial?.photoUri,
+                photoUri = photoUri,
                 lastPriceCents = price.toDoubleOrNull()?.let { (it * 100).toLong() },
                 notes = notes,
                 createdAt = initial?.createdAt ?: System.currentTimeMillis()
@@ -135,7 +149,7 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
     }
     if (showDatePicker) {
         val state = rememberDatePickerState(
-            initialSelectedDateMillis = LocalDate.ofEpochDay(expiryDay)
+            initialSelectedDateMillis = LocalDate.ofEpochDay(expiryDay ?: LocalDate.now().toEpochDay())
                 .atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli())
         DatePickerDialog(onDismissRequest = { showDatePicker = false },
             confirmButton = {
