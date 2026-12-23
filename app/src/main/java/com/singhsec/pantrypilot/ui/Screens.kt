@@ -81,7 +81,7 @@ fun HomeScreen(pantry: List<PantryItem>, openListCount: Int, isPro: Boolean,
         }
         item {
             LedgerStats(listOf(
-                Triple("$expiringSoon", "use in 3 days", p.ripe),
+                Triple("$expiringSoon", "use soon", p.ripe),
                 Triple("$low", "running low", p.amber),
                 Triple("$openListCount", "on the list", p.sprout),
             ))

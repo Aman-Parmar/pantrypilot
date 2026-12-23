@@ -332,8 +332,8 @@ fun ExpiryDial(item: PantryItem, modifier: Modifier = Modifier, size: Dp = 58.dp
             Text(numeral, fontFamily = PlexMono, fontWeight = FontWeight.Medium,
                 fontSize = (size.value * 0.34f).sp, color = color, maxLines = 1,
                 lineHeight = (size.value * 0.36f).sp, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
-            Text(unit, fontFamily = PlexMono, fontSize = 9.sp, fontWeight = FontWeight.Medium,
-                letterSpacing = 0.4.sp, color = p.inkSoft, maxLines = 1)
+            Text(unit, fontFamily = PlexMono, fontSize = 8.sp, fontWeight = FontWeight.Medium,
+                letterSpacing = 0.sp, color = p.inkSoft, maxLines = 1)
         }
     }
 }
