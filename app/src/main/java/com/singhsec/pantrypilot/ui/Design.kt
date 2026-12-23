@@ -497,7 +497,7 @@ fun LeafButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 
@@ -513,7 +513,7 @@ fun RipeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 
@@ -529,7 +529,7 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 
@@ -638,7 +638,7 @@ fun DottedLeader(modifier: Modifier = Modifier) {
         val y = size.height - 3f
         var x = 2f
         while (x < size.width) {
-            drawCircle(p.line, radius = 1.8f, center = Offset(x, y))
+            drawCircle(p.inkSoft.copy(alpha = 0.55f), radius = 2.2f, center = Offset(x, y))
             x += 9f
         }
     }
@@ -667,23 +667,26 @@ fun SweepText(text: String, checked: Boolean, color: Color) {
 
 /** Custom Canvas illustration: stocked shelves with jars and a plant. */
 @Composable
-fun ShelfIllustration(modifier: Modifier = Modifier, sparse: Boolean = false) {
+fun ShelfIllustration(modifier: Modifier = Modifier, sparse: Boolean = false,
+                      onDark: Boolean = false) {
     val p = market()
     Canvas(modifier.fillMaxWidth().height(170.dp)) {
         val w = size.width; val h = size.height
         fun jar(x: Float, shelfY: Float, jw: Float, jh: Float, color: Color) {
-            drawRoundRect(color.copy(alpha = 0.30f), Offset(x, shelfY - jh),
-                Size(jw, jh), CornerRadius(jw * 0.18f))
+            drawRoundRect(color.copy(alpha = if (onDark) 0.55f else 0.42f),
+                Offset(x, shelfY - jh), Size(jw, jh), CornerRadius(jw * 0.18f))
             drawRoundRect(color, Offset(x, shelfY - jh), Size(jw, jh),
-                CornerRadius(jw * 0.18f), style = Stroke(3f))
+                CornerRadius(jw * 0.18f), style = Stroke(3.5f))
             drawLine(color, Offset(x + jw * 0.12f, shelfY - jh - 7f),
                 Offset(x + jw * 0.88f, shelfY - jh - 7f), strokeWidth = 6f, cap = StrokeCap.Round)
             drawCircle(color, 4f, Offset(x + jw * 0.5f, shelfY - jh * 0.42f))
         }
         fun plank(y: Float) {
-            drawRoundRect(p.line, Offset(w * 0.06f, y), Size(w * 0.88f, 9f), CornerRadius(5f))
+            val plankColor = if (onDark) Color(0xFFFFF6E8) else p.leaf.copy(alpha = 0.45f)
+            drawRoundRect(plankColor, Offset(w * 0.06f, y), Size(w * 0.88f, 9f),
+                CornerRadius(4f))
             listOf(0.14f, 0.86f).forEach { fx ->
-                drawLine(p.line, Offset(w * fx, y + 9f), Offset(w * fx, y + 24f),
+                drawLine(plankColor, Offset(w * fx, y + 9f), Offset(w * fx, y + 24f),
                     strokeWidth = 5f, cap = StrokeCap.Round)
             }
         }
@@ -708,9 +711,9 @@ fun ShelfIllustration(modifier: Modifier = Modifier, sparse: Boolean = false) {
             }
             jar(w * 0.42f, shelf2, w * 0.13f, h * 0.26f, p.amber)
         } else {
-            jar(w * 0.12f, shelf1, w * 0.11f, h * 0.34f, p.sprout)
-            jar(w * 0.27f, shelf1, w * 0.09f, h * 0.26f, p.ripe)
-            jar(w * 0.40f, shelf1, w * 0.12f, h * 0.38f, p.amber)
+            jar(w * 0.12f, shelf1, w * 0.11f, h * 0.34f, if (onDark) Color(0xFF8FD694) else p.sprout)
+            jar(w * 0.27f, shelf1, w * 0.09f, h * 0.26f, if (onDark) Color(0xFFFF9E4F) else p.ripe)
+            jar(w * 0.40f, shelf1, w * 0.12f, h * 0.38f, if (onDark) Color(0xFFFFC46B) else p.amber)
             jar(w * 0.68f, shelf1, w * 0.10f, h * 0.30f, categoryColor("Drinks", p))
             jar(w * 0.82f, shelf1, w * 0.08f, h * 0.22f, categoryColor("Bakery", p))
             jar(w * 0.16f, shelf2, w * 0.13f, h * 0.28f, categoryColor("Pantry staples", p))

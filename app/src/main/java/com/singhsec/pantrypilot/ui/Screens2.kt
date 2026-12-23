@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,10 +66,10 @@ fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolea
                     "Save the meals you actually cook. PantryLedger shows what is in stock and adds the rest to your shopping list in one tap.")
             }
         }
-        items(recipes, key = { it.id }) { recipe ->
+        itemsIndexed(recipes, key = { _, it -> it.id }) { index, recipe ->
             val ingredients = recipe.ingredients.lines().map { it.trim() }.filter { it.isNotEmpty() }
             val (have, missing) = recipeMatch(ingredients, pantry.map { it.name })
-            val band = RecipeBands[(recipe.title.hashCode() and Int.MAX_VALUE) % RecipeBands.size]
+            val band = RecipeBands[index % RecipeBands.size]
             val ready = ingredients.isNotEmpty() && missing.isEmpty()
             Column(Modifier.fillMaxWidth().animateItem()
                 .clip(RoundedCornerShape(24.dp))
@@ -429,7 +430,7 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
             Text("Free keeps 1 list, 50 pantry items, core expiry tracking and export — " +
                 "forever, and your data is never locked. Pro removes the ceilings.",
                 style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD8E8D2))
-            ShelfIllustration()
+            ShelfIllustration(onDark = true)
         }
         Column(Modifier.padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)) {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -79,7 +80,7 @@ class ScreenshotTest {
     }
 
     @Test fun addItem() = shot("08-add-item") {
-        ItemEditorScreen(initial = null, scannedBarcode = "012345678905",
+        ItemEditorScreen(initial = DemoData.pantry[0], scannedBarcode = "012345678905",
             onSave = { true }, onDelete = {}, onFinish = { _, _ -> }, onBack = {})
     }
 
@@ -123,7 +124,8 @@ class ScreenshotTest {
                         style = MaterialTheme.typography.bodyMedium)
                     DemoData.listItems.take(4).forEach { item ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.CheckCircle, contentDescription = null,
+                            Icon(if (item.checked) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+                                contentDescription = null,
                                 tint = if (item.checked) Color(0xFF8FD694) else Color(0xFFB9C6AC))
                             Spacer(Modifier.width(10.dp))
                             Text(item.name, color = Color.White,

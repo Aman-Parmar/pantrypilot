@@ -263,7 +263,7 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RipeButton("Auto-add low + expiring", onAutoList, Modifier.weight(1f),
+                RipeButton("Auto-add staples", onAutoList, Modifier.weight(1f),
                     Icons.Filled.AutoAwesome)
                 QuietButton("Price compare", onPriceCalc)
             }
