@@ -148,6 +148,7 @@ class QaUiTest {
     }
 
     @Test fun listsNewListDialogBlockedStaysOpenAndTemplateChips() {
+        rule.mainClock.autoAdvance = false // dialog cursor blink never idles
         var applied: ShoppingList? = null; var selected: Long? = null
         val template = ShoppingList(2, "Weekly", isTemplate = true)
         setScreen {
@@ -164,15 +165,14 @@ class QaUiTest {
         rule.onNodeWithContentDescription("Edit Weekly").performClick()
         assertEquals(2L, selected)
         rule.onNodeWithContentDescription("+ List").performClick()
-        rule.mainClock.autoAdvance = false // dialog cursor blink never idles
-        rule.mainClock.advanceTimeBy(500)
+        rule.mainClock.advanceTimeBy(1000)
         rule.onNodeWithText("New list").assertExists()
-        rule.onNodeWithText("Create").performSemanticsAction(SemanticsActions.OnClick)
-        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("Create").performClick()
+        rule.mainClock.advanceTimeBy(1000)
         // Blocked creation keeps the dialog (and the typed name) alive.
         rule.onNodeWithText("New list").assertExists()
-        rule.onNodeWithText("Cancel").performSemanticsAction(SemanticsActions.OnClick)
-        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("Cancel").performClick()
+        rule.mainClock.advanceTimeBy(1000)
         rule.onNodeWithText("New list").assertDoesNotExist()
     }
 
@@ -207,6 +207,7 @@ class QaUiTest {
     }
 
     @Test fun recipesCreateEditDelete() {
+        rule.mainClock.autoAdvance = false // dialog cursor blink never idles
         var saved: Recipe? = null; var deleted: Recipe? = null
         setScreen {
             RecipesScreen(listOf(Recipe(1, "Soup", "Rice", "")), emptyList(), isPro = true,
@@ -216,13 +217,12 @@ class QaUiTest {
         rule.onNodeWithContentDescription("Delete Soup").performClick()
         assertEquals("Soup", deleted?.title)
         rule.onNodeWithText("Save a recipe").performClick()
-        rule.mainClock.autoAdvance = false // dialog cursor blink never idles
-        rule.mainClock.advanceTimeBy(500)
+        rule.mainClock.advanceTimeBy(1000)
         val fields = rule.onAllNodes(hasSetTextAction())
         fields[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Pancakes")) }
         fields[1].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Flour\nEggs")) }
-        rule.onNodeWithText("Save").performSemanticsAction(SemanticsActions.OnClick)
-        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("Save").performClick()
+        rule.mainClock.advanceTimeBy(1000)
         assertEquals("Pancakes", saved?.title)
         assertEquals("Flour\nEggs", saved?.ingredients)
     }
