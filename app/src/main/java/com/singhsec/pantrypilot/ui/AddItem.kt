@@ -163,6 +163,7 @@ fun FlowRowChips(options: List<String>, selected: String, onSelect: (String) -> 
 }
 
 /** CameraX + ML Kit bundled barcode model. Frames never leave the device. */
+@OptIn(ExperimentalGetImage::class)
 @Composable
 fun BarcodeScanScreen(onScanned: (String) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current

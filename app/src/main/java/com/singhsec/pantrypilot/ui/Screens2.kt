@@ -176,11 +176,7 @@ fun PriceCalcScreen() {
         Text("Price-per-unit compare", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("Which pack is actually cheaper? Enter both shelf prices and sizes.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("g", "kg", "oz", "lb", "ml", "L", "fl oz", "item").forEach { u ->
-                FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(u) })
-            }
-        }
+        FlowRowChips(listOf("g", "kg", "oz", "lb", "ml", "L", "fl oz", "item"), unit) { unit = it }
         PriceOptionCard("Option A", aPrice, { aPrice = it }, aQty, { aQty = it }, unit, best == 0)
         PriceOptionCard("Option B", bPrice, { bPrice = it }, bQty, { bQty = it }, unit, best == 1)
         if (best >= 0 && options.size == 2) {
@@ -352,13 +348,10 @@ fun MoreScreen(settings: AppSettings, isPro: Boolean,
                             onReminders(it); if (it) onRequestNotifications()
                         })
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text("Remind me", style = MaterialTheme.typography.bodyMedium)
-                        listOf(1, 2, 3, 5).forEach { d ->
-                            FilterChip(selected = settings.reminderDaysBefore == d,
-                                onClick = { onReminderDays(d) }, label = { Text("$d d before") })
-                        }
+                    Text("Remind me before expiry", style = MaterialTheme.typography.bodyMedium)
+                    FlowRowChips(listOf("1 day", "2 days", "3 days", "5 days"),
+                        "${settings.reminderDaysBefore} day" + if (settings.reminderDaysBefore == 1) "" else "s") { label ->
+                        onReminderDays(label.substringBefore(" ").toInt())
                     }
                 }
             }

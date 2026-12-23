@@ -2,6 +2,8 @@ package com.singhsec.pantrypilot.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -148,8 +150,8 @@ fun PantryScreen(pantry: List<PantryItem>, isPro: Boolean,
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search") },
                 singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()) {
-                locations.take(5).forEach { loc ->
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                locations.forEach { loc ->
                     FilterChip(selected = location == loc, onClick = { location = loc }, label = { Text(loc) })
                 }
             }
@@ -198,7 +200,8 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 realLists.forEach { list ->
                     FilterChip(selected = current?.id == list.id, onClick = { onSelect(list.id) },
                         label = { Text(list.name) })

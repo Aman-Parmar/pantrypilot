@@ -103,11 +103,11 @@ class ScreenshotTest {
         composeRule.setContent {
             Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
                 Column(
-                    Modifier.size(360.dp).clip(CircleShape).background(Color(0xFF101510)).padding(44.dp),
+                    Modifier.size(340.dp).clip(CircleShape).background(Color(0xFF101510)).padding(horizontal = 52.dp, vertical = 44.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text("PantryLedger", color = Color.White, fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge)
+                        style = MaterialTheme.typography.titleMedium)
                     Text("List (5) · Use first", color = Color(0xFF7BD79B),
                         style = MaterialTheme.typography.bodyMedium)
                     DemoData.listItems.take(4).forEach { item ->
