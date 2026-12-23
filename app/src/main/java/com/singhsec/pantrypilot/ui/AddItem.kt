@@ -125,7 +125,7 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
     val priceValue = if (price.isBlank()) null else priceStringToCents(price)
     val inputsValid = qtyValue != null && lowValue != null && (price.isBlank() || priceValue != null)
 
-    fun fieldColors() = OutlinedTextFieldDefaults.colors(
+    @Composable fun fieldColors() = OutlinedTextFieldDefaults.colors(
         focusedContainerColor = p.paper, unfocusedContainerColor = p.paper,
         focusedBorderColor = p.leaf, unfocusedBorderColor = p.line)
 
