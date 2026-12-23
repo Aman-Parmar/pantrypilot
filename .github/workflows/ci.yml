@@ -24,7 +24,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "platforms;android-35" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests (incl. Roborazzi screenshots)
-        run: ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest --stacktrace
+        run: ./gradlew :app:cleanTestDebugUnitTest :app:testDebugUnitTest :wear:testDebugUnitTest --stacktrace
       - name: Lint
         run: ./gradlew :app:lintDebug :wear:lintDebug --stacktrace
       - name: Assemble debug (phone + wear)
