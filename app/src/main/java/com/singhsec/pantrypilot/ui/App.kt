@@ -14,7 +14,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.os.Build
 import com.singhsec.pantrypilot.domain.useStep
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,10 +29,10 @@ import com.singhsec.pantrypilot.data.PantryItem
 import kotlinx.coroutines.launch
 
 enum class Tab(val label: String, val icon: ImageVector) {
-    HOME("Home", Icons.Filled.Home),
-    PANTRY("Pantry", Icons.Filled.Kitchen),
-    LISTS("Lists", Icons.Filled.ShoppingCart),
-    RECIPES("Recipes", Icons.Filled.RestaurantMenu),
+    HOME("Shelf", Icons.Filled.Kitchen),
+    PANTRY("Pantry", Icons.Filled.Inventory2),
+    LISTS("List", Icons.Filled.ShoppingBasket),
+    RECIPES("Cook", Icons.Filled.RestaurantMenu),
     MORE("More", Icons.Filled.MoreHoriz)
 }
 
@@ -142,32 +148,38 @@ fun PantryLedgerApp(vm: PantryViewModel = viewModel()) {
                 snackbarHost = { SnackbarHost(snackbar) },
                 topBar = {
                     if (route != Route.Tabs) {
-                        TopAppBar(
-                            title = { Text(when (route) {
+                        val p = market()
+                        Row(Modifier.fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.background)
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            IconButton(onClick = { route = Route.Tabs },
+                                modifier = Modifier.size(48.dp)) {
+                                Box(Modifier.size(40.dp).clip(CircleShape)
+                                    .background(p.paper)
+                                    .border(1.dp, p.line, CircleShape),
+                                    contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back",
+                                        tint = p.ink)
+                                }
+                            }
+                            Text(when (route) {
                                 is Route.EditItem -> "Pantry item"
-                                Route.Scan -> "Scan barcode"
+                                Route.Scan -> "Scan to stock"
                                 Route.Paywall -> "PantryLedger Pro"
                                 Route.Waste -> "Waste log"
                                 Route.PriceCalc -> "Price compare"
                                 Route.Tabs -> "PantryLedger"
-                            }) },
-                            navigationIcon = {
-                                IconButton(onClick = { route = Route.Tabs }) {
-                                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
-                                }
-                            })
+                            }, style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold, color = p.ink)
+                        }
                     }
                 },
                 bottomBar = {
                     if (route == Route.Tabs) {
-                        NavigationBar {
-                            Tab.entries.forEach { t ->
-                                NavigationBarItem(
-                                    selected = tab == t, onClick = { tab = t },
-                                    icon = { Icon(t.icon, contentDescription = t.label) },
-                                    label = { Text(t.label) })
-                            }
-                        }
+                        MarketNavBar(selected = tab, onSelect = { tab = it })
                     }
                 }
             ) { padding ->
@@ -198,7 +210,8 @@ fun PantryLedgerApp(vm: PantryViewModel = viewModel()) {
                                 onUseOne = { vm.useOne(it) },
                                 onAutoList = { if (isPro) { vm.autoAddToList(); tab = Tab.LISTS } else route = Route.Paywall },
                                 onGoLists = { tab = Tab.LISTS },
-                                onGoPantry = { tab = Tab.PANTRY })
+                                onGoPantry = { tab = Tab.PANTRY },
+                                onScan = { if (isPro) route = Route.Scan else route = Route.Paywall })
                             Tab.PANTRY -> PantryScreen(pantry, isPro,
                                 onItem = { route = Route.EditItem(it) },
                                 onUseOne = { vm.useOne(it) },

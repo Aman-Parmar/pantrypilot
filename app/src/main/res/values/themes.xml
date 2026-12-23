@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.PantryLedger" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FFFBF2</item>
-        <item name="android:statusBarColor">#FFFBF2</item>
-        <item name="android:navigationBarColor">#FFFBF2</item>
+        <item name="android:windowBackground">#FFF6E8</item>
+        <item name="android:statusBarColor">#FFF6E8</item>
+        <item name="android:navigationBarColor">#FFF6E8</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

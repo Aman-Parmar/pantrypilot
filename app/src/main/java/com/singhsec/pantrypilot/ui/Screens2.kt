@@ -1,80 +1,126 @@
 package com.singhsec.pantrypilot.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.singhsec.pantrypilot.billing.OfferInfo
 import com.singhsec.pantrypilot.data.*
 import com.singhsec.pantrypilot.domain.*
+
+// ------------------------------------------------------------------ Recipes
+
+private val RecipeBands = listOf(
+    Color(0xFF2E7D4F), Color(0xFFC25E3A), Color(0xFFA8741A),
+    Color(0xFF1F7A80), Color(0xFF7A5C9E), Color(0xFFB4482A),
+)
 
 @Composable
 fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolean,
                   onSave: (Recipe) -> Unit, onDelete: (Recipe) -> Unit,
                   onAddMissing: (List<String>) -> Unit, onUpgrade: () -> Unit) {
+    val p = market()
     var editing by remember { mutableStateOf<Recipe?>(null) }
     var showNew by remember { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
-            Text("Cook from pantry", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("Your saved recipes, checked against what you actually have. No recipe database, no server.",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(10.dp))
-            Button(onClick = { if (isPro) showNew = true else onUpgrade() }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Add, contentDescription = null); Spacer(Modifier.width(6.dp))
-                Text(if (isPro) "Save a recipe" else "Save a recipe (Pro)")
-            }
+            Masthead(
+                eyebrow = "From your own shelves",
+                title = "Cook from\nthe pantry",
+                standfirst = "Your saved recipes, checked against what you actually have. No recipe database, no server.")
+            Spacer(Modifier.height(14.dp))
+            LeafButton(if (isPro) "Save a recipe" else "Save a recipe (Pro)",
+                { if (isPro) showNew = true else onUpgrade() },
+                Modifier.fillMaxWidth(), Icons.Filled.Add)
         }
         if (recipes.isEmpty()) {
-            item { EmptyCard("No recipes saved yet.", "Save the meals you actually cook. PantryLedger shows what is in stock and adds the rest to your shopping list in one tap.") }
+            item {
+                EmptyShelf("No recipes saved yet.",
+                    "Save the meals you actually cook. PantryLedger shows what is in stock and adds the rest to your shopping list in one tap.")
+            }
         }
         items(recipes, key = { it.id }) { recipe ->
             val ingredients = recipe.ingredients.lines().map { it.trim() }.filter { it.isNotEmpty() }
             val (have, missing) = recipeMatch(ingredients, pantry.map { it.name })
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val band = RecipeBands[(recipe.title.hashCode() and Int.MAX_VALUE) % RecipeBands.size]
+            val ready = ingredients.isNotEmpty() && missing.isEmpty()
+            Column(Modifier.fillMaxWidth().animateItem()
+                .clip(RoundedCornerShape(24.dp))
+                .background(p.paper)
+                .border(1.dp, p.line, RoundedCornerShape(24.dp))) {
+                // Appetizing header band in a per-recipe market color.
+                Box(Modifier.fillMaxWidth().background(band)
+                    .padding(horizontal = 18.dp, vertical = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(recipe.title, style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Column(Modifier.weight(1f)) {
+                            Text(recipe.title, style = MaterialTheme.typography.headlineSmall,
+                                color = Color(0xFFFFF8EE))
+                            Text("${have.size} of ${ingredients.size} ingredients in stock",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFFFF8EE).copy(alpha = 0.85f))
+                        }
+                        if (ready) Stamp("Cook tonight", Color(0xFFFFF8EE))
                         IconButton(onClick = { editing = recipe }) {
-                            Icon(Icons.Filled.Edit, contentDescription = "Edit ${recipe.title}")
+                            Icon(Icons.Filled.Edit, tint = Color(0xFFFFF8EE),
+                                contentDescription = "Edit ${recipe.title}")
                         }
                         IconButton(onClick = { onDelete(recipe) }) {
-                            Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete ${recipe.title}")
+                            Icon(Icons.Filled.DeleteOutline, tint = Color(0xFFFFF8EE),
+                                contentDescription = "Delete ${recipe.title}")
                         }
                     }
-                    Text("${have.size} of ${ingredients.size} ingredients in stock",
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                    LinearProgressIndicator(
-                        progress = { if (ingredients.isEmpty()) 0f else have.size.toFloat() / ingredients.size },
-                        modifier = Modifier.fillMaxWidth())
-                    if (have.isNotEmpty()) Text("Have: ${have.joinToString()}",
-                        style = MaterialTheme.typography.bodySmall)
-                    if (missing.isNotEmpty()) {
-                        Text("Missing: ${missing.joinToString()}", style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error)
-                        Button(onClick = { onAddMissing(missing) }) { Text("Add missing to list") }
-                    } else if (ingredients.isNotEmpty()) {
-                        Text("You can cook this tonight.", style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                }
+                Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ReadinessRing(
+                        fraction = if (ingredients.isEmpty()) 0f
+                            else have.size.toFloat() / ingredients.size,
+                        centerText = "${have.size}/${ingredients.size}",
+                        color = if (ready) p.sprout else p.amber)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (have.isNotEmpty()) {
+                            FlowChips(have.map { it to true })
+                        }
+                        if (missing.isNotEmpty()) {
+                            FlowChips(missing.map { it to false })
+                        }
+                        if (recipe.notes.isNotBlank()) {
+                            Text(recipe.notes, style = MaterialTheme.typography.bodySmall,
+                                color = p.inkSoft)
+                        }
                     }
-                    if (recipe.notes.isNotBlank()) Text(recipe.notes, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (missing.isNotEmpty()) {
+                    RipeButton("Add ${missing.size} missing to list",
+                        { onAddMissing(missing) },
+                        Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+                            .padding(bottom = 18.dp),
+                        Icons.Filled.ShoppingBasket)
                 }
             }
         }
@@ -88,7 +134,8 @@ fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolea
             title = { Text(if (initial.id == 0L) "Save recipe" else "Edit recipe") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(title, { title = it }, label = { Text("Title") }, singleLine = true)
+                    OutlinedTextField(title, { title = it }, label = { Text("Title") },
+                        singleLine = true)
                     OutlinedTextField(ingredients, { ingredients = it },
                         label = { Text("Ingredients, one per line") }, minLines = 4)
                     OutlinedTextField(notes, { notes = it }, label = { Text("Notes") })
@@ -96,67 +143,131 @@ fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolea
             },
             confirmButton = {
                 Button(onClick = {
-                    onSave(initial.copy(title = title.ifBlank { "Untitled" }, ingredients = ingredients, notes = notes))
+                    onSave(initial.copy(
+                        title = title.ifBlank { "Untitled" },
+                        ingredients = ingredients, notes = notes))
                     showNew = false; editing = null
                 }) { Text("Save") }
             },
-            dismissButton = { TextButton(onClick = { showNew = false; editing = null }) { Text("Cancel") } })
+            dismissButton = {
+                TextButton(onClick = { showNew = false; editing = null }) { Text("Cancel") }
+            })
     }
 }
 
+/** Ingredient chips: green check = in stock, orange outline = missing. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FlowChips(items: List<Pair<String, Boolean>>) {
+    val p = market()
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        items.forEach { (name, inStock) ->
+            Row(Modifier.clip(RoundedCornerShape(50))
+                .background(if (inStock) p.sprout.copy(alpha = if (p.dark) 0.22f else 0.16f)
+                    else Color.Transparent)
+                .border(1.dp, if (inStock) Color.Transparent else p.ripe,
+                    RoundedCornerShape(50))
+                .padding(horizontal = 9.dp, vertical = 4.dp)
+                .semantics {
+                    contentDescription = if (inStock) "$name, in stock" else "$name, missing"
+                },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(if (inStock) Icons.Filled.Check else Icons.Filled.Add,
+                    contentDescription = null,
+                    tint = if (inStock) p.sprout else p.ripe,
+                    modifier = Modifier.size(13.dp))
+                Text(name, style = MaterialTheme.typography.labelMedium,
+                    color = if (inStock) p.ink else p.ripe)
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ Waste
+
 @Composable
 fun WasteScreen(waste: List<WasteEntry>, isPro: Boolean, onUpgrade: () -> Unit) {
+    val p = market()
     val stats = wasteStats(waste.map { it.thrownAway to it.valueCents })
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            Text("Waste log", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("Used up vs thrown away. Simple counts from your own log — no scores, no judgement.",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Masthead(
+                eyebrow = "The honest scoreboard",
+                title = "Waste log",
+                standfirst = "Used up vs thrown away, from your own log. No scores, no judgement — just the tally.")
         }
         if (!isPro) {
             item {
-                EmptyCard("Waste stats are a Pro feature.",
+                EmptyShelf("Waste stats are a Pro feature.",
                     "Your log keeps recording either way. Pro shows the used-vs-thrown breakdown and what thrown food cost.",
                     onUpgrade, "See Pro")
             }
-        } else {
+        } else if (waste.isNotEmpty()) {
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatCard(Modifier.weight(1f), "${stats.usedCount}", "used up")
-                    StatCard(Modifier.weight(1f), "${stats.thrownCount}", "thrown away")
-                    StatCard(Modifier.weight(1f), formatMoney(stats.thrownValueCents), "thrown value")
-                }
-            }
-            stats.usedPercent?.let { pct ->
-                item {
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("$pct% of finished food was used, not thrown.",
-                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
-                        }
+                Column(Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(p.paper)
+                    .border(1.dp, p.line, RoundedCornerShape(24.dp))
+                    .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    WasteDonut(stats.usedCount, stats.thrownCount)
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        LegendDot(p.sprout, "${stats.usedCount} used up")
+                        LegendDot(p.clay, "${stats.thrownCount} thrown")
                     }
+                    DashedDivider()
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Thrown value, all time",
+                            style = MaterialTheme.typography.bodyMedium, color = p.inkSoft,
+                            modifier = Modifier.weight(1f))
+                        MonoText(formatMoney(stats.thrownValueCents), 20, p.clay,
+                            FontWeight.Bold)
+                    }
+                    Text("Every point above last month is money that stayed in your pocket.",
+                        style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
                 }
             }
         }
         if (waste.isEmpty()) {
-            item { EmptyCard("Nothing logged yet.", "When you finish a pantry item, mark it used up or thrown away and it lands here.") }
-        }
-        items(waste, key = { it.id }) { entry ->
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (entry.thrownAway) Icons.Filled.DeleteOutline else Icons.Filled.CheckCircle,
-                        contentDescription = if (entry.thrownAway) "Thrown away" else "Used up",
-                        tint = if (entry.thrownAway) ExpiredRed else MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(entry.itemName, style = MaterialTheme.typography.titleMedium)
-                        Text(if (entry.thrownAway) "Thrown away" else "Used up",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            item {
+                EmptyShelf("Nothing logged yet.",
+                    "When you finish a pantry item, mark it used up or thrown away and it lands here.")
+            }
+        } else {
+            item { Eyebrow("The ledger", p.amber) }
+            items(waste, key = { it.id }) { entry ->
+                Row(Modifier.fillMaxWidth().animateItem()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(p.paper)
+                    .border(1.dp, p.line, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(36.dp).clip(CircleShape)
+                        .background((if (entry.thrownAway) p.clay else p.sprout)
+                            .copy(alpha = if (p.dark) 0.24f else 0.16f)),
+                        contentAlignment = Alignment.Center) {
+                        Icon(if (entry.thrownAway) Icons.Filled.DeleteOutline
+                                else Icons.Filled.Check,
+                            contentDescription = if (entry.thrownAway) "Thrown away" else "Used up",
+                            tint = if (entry.thrownAway) p.clay else p.sprout,
+                            modifier = Modifier.size(19.dp))
                     }
-                    entry.valueCents?.let { Text(formatMoney(it), style = MaterialTheme.typography.bodyMedium) }
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.itemName, style = MaterialTheme.typography.titleMedium,
+                            color = p.ink)
+                        Text(if (entry.thrownAway) "Thrown away" else "Used up",
+                            style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
+                    }
+                    entry.valueCents?.let {
+                        MonoText((if (entry.thrownAway) "−" else "+") + formatMoney(it),
+                            15, if (entry.thrownAway) p.clay else p.sprout)
+                    }
                 }
             }
         }
@@ -164,9 +275,24 @@ fun WasteScreen(waste: List<WasteEntry>, isPro: Boolean, onUpgrade: () -> Unit) 
 }
 
 @Composable
+private fun LegendDot(color: Color, label: String) {
+    val p = market()
+    Row(verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        Box(Modifier.size(11.dp).clip(CircleShape).background(color))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = p.ink)
+    }
+}
+
+// ------------------------------------------------------------------ Price compare
+
+@Composable
 fun PriceCalcScreen() {
-    var aPrice by rememberSaveable { mutableStateOf("4.99") }; var aQty by rememberSaveable { mutableStateOf("500") }
-    var bPrice by rememberSaveable { mutableStateOf("7.49") }; var bQty by rememberSaveable { mutableStateOf("900") }
+    val p = market()
+    var aPrice by rememberSaveable { mutableStateOf("4.99") }
+    var aQty by rememberSaveable { mutableStateOf("500") }
+    var bPrice by rememberSaveable { mutableStateOf("7.49") }
+    var bQty by rememberSaveable { mutableStateOf("900") }
     var unit by rememberSaveable { mutableStateOf("g") }
     fun option(label: String, price: String, qty: String): PriceOption? {
         val cents = priceStringToCents(price) ?: return null
@@ -175,25 +301,47 @@ fun PriceCalcScreen() {
     }
     val options = listOfNotNull(option("Option A", aPrice, aQty), option("Option B", bPrice, bQty))
     val best = cheapestOption(options)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Price-per-unit compare", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("Which pack is actually cheaper? Enter both shelf prices and sizes.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Masthead(
+            eyebrow = "Shelf-edge maths",
+            title = "Which pack\nis cheaper?",
+            standfirst = "Enter both shelf prices and sizes. The ledger does the per-unit sums.")
         FlowRowChips(listOf("g", "kg", "oz", "lb", "ml", "L", "fl oz", "item"), unit) { unit = it }
-        PriceOptionCard("Option A", aPrice, { aPrice = it }, aQty, { aQty = it }, unit, best == 0)
-        PriceOptionCard("Option B", bPrice, { bPrice = it }, bQty, { bQty = it }, unit, best == 1)
+        PriceTicket("A", aPrice, { aPrice = it }, aQty, { aQty = it }, unit, best == 0,
+            options.getOrNull(0))
+        PriceTicket("B", bPrice, { bPrice = it }, bQty, { bQty = it }, unit, best == 1,
+            options.getOrNull(1))
         if (best >= 0 && options.size == 2) {
             val per100 = options.map { pricePer100(it.priceCents, it.qty, it.unit) }
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("${options[best].label} wins.", style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold)
-                    per100.forEachIndexed { i, v ->
-                        if (v != null) Text(
-                            "${options[i].label}: ${formatMoney(kotlin.math.round(v).toLong())} ${pricePerUnitLabel(unit)}",
-                            style = MaterialTheme.typography.bodyMedium)
+            val winner = options[best]
+            val loser = options[1 - best]
+            val wPer = per100[best]; val lPer = per100[1 - best]
+            Column(Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(p.leafDeep)
+                .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${winner.label} wins.", style = MaterialTheme.typography.headlineMedium,
+                        color = Color(0xFFFFF6E8), modifier = Modifier.weight(1f))
+                    Stamp("Better value", p.amber)
+                }
+                if (wPer != null && lPer != null && lPer > 0) {
+                    val saving = ((lPer - wPer) / lPer * 100).toInt()
+                    Text("About $saving% cheaper ${pricePerUnitLabel(unit)} than ${loser.label}.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFD8E8D2))
+                }
+                DashedDivider(color = Color(0xFF3E6B4C))
+                per100.forEachIndexed { i, v ->
+                    if (v != null) Row(Modifier.fillMaxWidth()) {
+                        Text(options[i].label, fontFamily = FontFamily.Monospace,
+                            fontSize = 13.sp, color = Color(0xFFD8E8D2),
+                            modifier = Modifier.weight(1f))
+                        MonoText("${formatMoney(kotlin.math.round(v).toLong())} " +
+                            pricePerUnitLabel(unit), 14, Color(0xFFFFF6E8))
                     }
                 }
             }
@@ -202,28 +350,61 @@ fun PriceCalcScreen() {
 }
 
 @Composable
-private fun PriceOptionCard(label: String, price: String, onPrice: (String) -> Unit,
-                            qty: String, onQty: (String) -> Unit, unit: String, winner: Boolean) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(label + if (winner) " · cheaper per unit" else "",
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                color = if (winner) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(price, onPrice, Modifier.weight(1f), label = { Text("Price $") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                OutlinedTextField(qty, onQty, Modifier.weight(1f), label = { Text("Size ($unit)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+private fun PriceTicket(letter: String, price: String, onPrice: (String) -> Unit,
+                        qty: String, onQty: (String) -> Unit, unit: String,
+                        winner: Boolean, option: PriceOption?) {
+    val p = market()
+    Column(Modifier.fillMaxWidth()
+        .clip(RoundedCornerShape(20.dp))
+        .background(p.paper)
+        .border(if (winner) 2.dp else 1.dp, if (winner) p.sprout else p.line,
+            RoundedCornerShape(20.dp))
+        .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(44.dp).clip(CircleShape)
+                .background(if (winner) p.sprout else p.paperAlt),
+                contentAlignment = Alignment.Center) {
+                Text(letter, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp, color = if (winner) Color.White else p.ink)
             }
+            Column(Modifier.weight(1f)) {
+                Text("Option $letter", style = MaterialTheme.typography.titleMedium, color = p.ink)
+                val per = option?.let { pricePer100(it.priceCents, it.qty, it.unit) }
+                Text(if (per != null)
+                        "${formatMoney(kotlin.math.round(per).toLong())} ${pricePerUnitLabel(unit)}"
+                    else "Enter a price and size",
+                    fontFamily = FontFamily.Monospace, fontSize = 12.5.sp, color = p.inkSoft)
+            }
+            if (winner) Stamp("Cheaper", p.sprout)
+        }
+        DashedDivider()
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(price, onPrice, Modifier.weight(1f),
+                label = { Text("Price $") }, singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = p.cream, unfocusedContainerColor = p.cream,
+                    focusedBorderColor = p.leaf, unfocusedBorderColor = p.line))
+            OutlinedTextField(qty, onQty, Modifier.weight(1f),
+                label = { Text("Size ($unit)") }, singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = p.cream, unfocusedContainerColor = p.cream,
+                    focusedBorderColor = p.leaf, unfocusedBorderColor = p.line))
         }
     }
 }
 
+// ------------------------------------------------------------------ Paywall
+
 @Composable
 fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                   onBuy: (OfferInfo) -> Unit, onRestore: () -> Unit) {
+    val p = market()
     val fallback = listOf(
         OfferInfo("pantrypilot_pro_annual", "Pro Annual — 7-day free trial", "$19.99/year", null, true, hasFreeTrial = true),
         OfferInfo("pantrypilot_pro_monthly", "Pro Monthly", "$3.99/month", null, true),
@@ -231,88 +412,177 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
     )
     val order = listOf("annual", "monthly", "lifetime")
     val shown = (if (offers.isEmpty()) fallback else offers)
-        .sortedBy { offer -> order.indexOfFirst { offer.productId.contains(it) }.let { if (it < 0) 99 else it } }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("PantryLedger Pro", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        Text("Free keeps 1 list, 50 pantry items, core expiry tracking and export — forever, and your data is never locked. Pro removes the ceilings:",
-            style = MaterialTheme.typography.bodyLarge)
-        listOf(
-            "Unlimited pantry items and shopping lists",
-            "Barcode scanning to add items fast",
-            "Auto-list from low stock and expiring staples",
-            "List templates, recipes-lite, waste stats",
-            "Wear OS list check-off, use-first tile and complication"
-        ).forEach { line ->
-            Row { Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(10.dp)); Text(line, style = MaterialTheme.typography.bodyLarge) }
+        .sortedBy { offer ->
+            order.indexOfFirst { offer.productId.contains(it) }.let { if (it < 0) 99 else it }
         }
-        if (isPro) {
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                Text("Pro is active on this device. Thank you.",
-                    Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold)
-            }
-        } else {
-            shown.forEach { offer ->
-                Card(Modifier.fillMaxWidth().clickable { onBuy(offer) }) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(offer.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            if (offer.hasFreeTrial)
-                                Text("7-day free trial, then billed yearly. Cancel anytime in Google Play.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text(offer.formattedPrice, style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        // Deep-leaf hero with the shelf illustration.
+        Column(Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+            .background(p.leafDeep)
+            .padding(horizontal = 24.dp, vertical = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Eyebrow("PantryLedger Pro", p.amber)
+            Text("The whole\nmarket shelf.", style = MaterialTheme.typography.displayMedium,
+                color = Color(0xFFFFF6E8))
+            Text("Free keeps 1 list, 50 pantry items, core expiry tracking and export — " +
+                "forever, and your data is never locked. Pro removes the ceilings.",
+                style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD8E8D2))
+            ShelfIllustration()
+        }
+        Column(Modifier.padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            // Free vs Pro ledger table.
+            Column(Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(p.paper)
+                .border(1.dp, p.line, RoundedCornerShape(20.dp))
+                .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row {
+                    Text("", Modifier.weight(1.4f))
+                    Text("FREE", fontSize = 10.5.sp, fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp, color = p.inkSoft,
+                        modifier = Modifier.weight(0.7f))
+                    Text("PRO", fontSize = 10.5.sp, fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp, color = p.ripe,
+                        modifier = Modifier.weight(0.7f))
+                }
+                DashedDivider()
+                listOf(
+                    Triple("Pantry items", "50", "Unlimited"),
+                    Triple("Shopping lists", "1", "Unlimited"),
+                    Triple("Expiry tracking + reminders", "✓", "✓"),
+                    Triple("Export / import", "✓", "✓"),
+                    Triple("Barcode scanning", "—", "✓"),
+                    Triple("Auto-list from low + expiring", "—", "✓"),
+                    Triple("Templates, recipes, waste stats", "—", "✓"),
+                    Triple("Watch check-off, tile, complication", "—", "✓"),
+                ).forEach { (feature, free, pro) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(feature, style = MaterialTheme.typography.bodyMedium,
+                            color = p.ink, modifier = Modifier.weight(1.4f))
+                        Text(free, fontFamily = FontFamily.Monospace, fontSize = 12.5.sp,
+                            color = p.inkSoft, modifier = Modifier.weight(0.7f))
+                        Text(pro, fontFamily = FontFamily.Monospace, fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold, color = p.leaf,
+                            modifier = Modifier.weight(0.7f))
                     }
                 }
             }
-            Text(
-                if (offers.isEmpty())
-                    "US prices shown; Google Play confirms your local price before you pay. Subscriptions renew automatically until cancelled in Google Play settings."
-                else
-                    "Prices shown are from Google Play for your region. Subscriptions renew automatically until cancelled in Google Play settings.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (isPro) {
+                Row(Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(p.sprout.copy(alpha = if (p.dark) 0.22f else 0.16f))
+                    .padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = p.sprout)
+                    Text("Pro is active on this device. Thank you.",
+                        style = MaterialTheme.typography.titleMedium, color = p.ink)
+                }
+            } else {
+                shown.forEach { offer ->
+                    val annual = offer.productId.contains("annual")
+                    Row(Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (annual) p.leafDeep else p.paper)
+                        .border(1.dp, if (annual) p.leafDeep else p.line,
+                            RoundedCornerShape(20.dp))
+                        .clickable { onBuy(offer) }
+                        .semantics {
+                            contentDescription = "${offer.title}, ${offer.formattedPrice}"
+                        }
+                        .padding(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text(offer.title, style = MaterialTheme.typography.titleMedium,
+                                    color = if (annual) Color(0xFFFFF6E8) else p.ink)
+                                if (annual) Stamp("Best value", p.amber)
+                            }
+                            if (offer.hasFreeTrial) {
+                                Text("7-day free trial, then billed yearly. " +
+                                    "Cancel anytime in Google Play.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (annual) Color(0xFFD8E8D2) else p.inkSoft)
+                            }
+                        }
+                        // Perforated ticket stub.
+                        Box(Modifier.width(1.dp).height(48.dp)
+                            .background(if (annual) Color(0xFF3E6B4C) else p.line))
+                        Text(offer.formattedPrice, fontFamily = FontFamily.Monospace,
+                            fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                            color = if (annual) p.amber else p.leaf)
+                    }
+                }
+                Text(
+                    if (offers.isEmpty())
+                        "US prices shown; Google Play confirms your local price before you pay. " +
+                            "Subscriptions renew automatically until cancelled in Google Play settings."
+                    else
+                        "Prices shown are from Google Play for your region. " +
+                            "Subscriptions renew automatically until cancelled in Google Play settings.",
+                    style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
+            }
+            QuietButton("Restore purchases", onRestore, Modifier.fillMaxWidth(),
+                Icons.Filled.Restore)
+            Spacer(Modifier.height(8.dp))
         }
-        OutlinedButton(onClick = onRestore, modifier = Modifier.fillMaxWidth()) { Text("Restore purchases") }
     }
 }
 
+// ------------------------------------------------------------------ Onboarding
+
 @Composable
 fun OnboardingScreen(onStarter: () -> Unit, onEmpty: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Spacer(Modifier.height(24.dp))
-        Text("PantryLedger", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary)
-        Text("Know what you have. Use it before it goes off. Buy only what you need.",
-            style = MaterialTheme.typography.headlineSmall)
-        listOf(
-            "Expiry-first pantry" to "Fridge, freezer and pantry sorted by what to use first, with reminders before dates pass.",
-            "A list that builds itself" to "Low stock and expiring staples turn into your shopping list. Check it off on your watch.",
-            "Private by design" to "No account, no server, no ads. The app has no internet permission — your kitchen stays on your phone."
-        ).forEach { (title, body) ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(body, style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val p = market()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        .padding(horizontal = 24.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Eyebrow("PantryLedger · the fresh shelf")
+        Text("Know what\nyou have.", style = MaterialTheme.typography.displayLarge, color = p.ink)
+        Text("Use it before it goes off. Buy only what you need.",
+            style = MaterialTheme.typography.headlineSmall, color = p.leaf)
+        ShelfIllustration()
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            listOf(
+                "01" to ("Expiry-first shelf" to
+                    "Fridge, freezer and pantry sorted by what to use first, with reminders before dates pass."),
+                "02" to ("A list that builds itself" to
+                    "Low stock and expiring staples turn into your shopping list. Check it off on your watch."),
+                "03" to ("Private by design" to
+                    "No account, no server, no ads. The app has no internet permission — your kitchen stays on your phone."),
+            ).forEach { (number, pair) ->
+                val (title, body) = pair
+                LedgerRule()
+                Row(Modifier.padding(vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(number, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp, color = p.ripe)
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(title, style = MaterialTheme.typography.titleMedium, color = p.ink)
+                        Text(body, style = MaterialTheme.typography.bodyMedium, color = p.inkSoft)
+                    }
                 }
             }
+            LedgerRule()
         }
-        Button(onClick = onStarter, modifier = Modifier.fillMaxWidth().height(54.dp)) {
-            Text("Start with a starter pantry")
-        }
-        OutlinedButton(onClick = onEmpty, modifier = Modifier.fillMaxWidth().height(54.dp)) {
-            Text("Start empty")
-        }
+        LeafButton("Stock my first shelf", onStarter, Modifier.fillMaxWidth(),
+            Icons.Filled.ShoppingBasket)
+        Text("A starter pantry in under a minute — edit or delete anything.",
+            style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
+        QuietButton("Start with empty shelves", onEmpty, Modifier.fillMaxWidth())
         Text("Shelf-life dates we suggest are estimates — the date printed on the package always wins.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
     }
 }
+
+// ------------------------------------------------------------------ More / settings
 
 @Composable
 fun MoreScreen(settings: AppSettings, isPro: Boolean,
@@ -320,91 +590,120 @@ fun MoreScreen(settings: AppSettings, isPro: Boolean,
                onReminderDays: (Int) -> Unit, onExportJson: () -> Unit, onExportCsv: () -> Unit,
                onImport: () -> Unit, onWaste: () -> Unit, onPriceCalc: () -> Unit,
                onPaywall: () -> Unit, onRequestNotifications: () -> Unit) {
+    val p = market()
     val uriHandler = LocalUriHandler.current
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("More", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
+    LazyColumn(Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item {
-            Card(Modifier.fillMaxWidth().clickable(onClick = onPaywall)) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.WorkspacePremium, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(if (isPro) "Pro active" else "PantryLedger Pro",
-                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text(if (isPro) "Unlimited items, barcode, auto-list, watch."
-                             else "$3.99/mo · $19.99/yr with 7-day trial · $39.99 lifetime",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Icon(Icons.Filled.ChevronRight, contentDescription = null)
-                }
-            }
+            Masthead(eyebrow = "Settings & your data", title = "More")
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEach { (v, label) ->
-                            FilterChip(selected = settings.darkMode == v, onClick = { onDarkMode(v) },
-                                label = { Text(label) })
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Expiry reminders", style = MaterialTheme.typography.titleMedium)
-                            Text("A daily nudge for food to use first and low stock.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(checked = settings.remindersEnabled, onCheckedChange = {
-                            onReminders(it); if (it) onRequestNotifications()
-                        })
-                    }
-                    Text("Remind me before expiry", style = MaterialTheme.typography.bodyMedium)
-                    FlowRowChips(listOf("1 day", "2 days", "3 days", "5 days"),
-                        "${settings.reminderDaysBefore} day" + if (settings.reminderDaysBefore == 1) "" else "s") { label ->
-                        onReminderDays(label.substringBefore(" ").toInt())
-                    }
-                }
-            }
-        }
-        item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Your data", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Export is always free. Files go wherever you choose — that is the backup story, since there is no server.",
+            Row(Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(p.leafDeep)
+                .clickable(onClick = onPaywall)
+                .semantics { contentDescription = "PantryLedger Pro" }
+                .padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Icon(Icons.Filled.WorkspacePremium, contentDescription = null,
+                    tint = p.amber, modifier = Modifier.size(30.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(if (isPro) "Pro active" else "PantryLedger Pro",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Color(0xFFFFF6E8))
+                    Text(if (isPro) "Unlimited items, barcode, auto-list, watch."
+                         else "$3.99/mo · $19.99/yr with 7-day trial · $39.99 lifetime",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = onExportJson, modifier = Modifier.fillMaxWidth()) { Text("Export everything (JSON)") }
-                    OutlinedButton(onClick = onExportCsv, modifier = Modifier.fillMaxWidth()) { Text("Export pantry (CSV)") }
-                    OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) { Text("Import JSON or CSV") }
+                        color = Color(0xFFD8E8D2))
                 }
+                Icon(Icons.Filled.ChevronRight, contentDescription = null,
+                    tint = Color(0xFFFFF6E8))
+            }
+        }
+        item {
+            SettingsSection("Appearance") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("system" to "System", "light" to "Light", "dark" to "Dark")
+                        .forEach { (v, label) ->
+                            MarketChip(label, selected = settings.darkMode == v,
+                                onClick = { onDarkMode(v) })
+                        }
+                }
+                Text("Dark mode is deep green-black, like the pantry at night.",
+                    style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
+            }
+        }
+        item {
+            SettingsSection("Expiry reminders") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Daily nudge", style = MaterialTheme.typography.titleMedium,
+                            color = p.ink)
+                        Text("Food to use first and low stock, once a day.",
+                            style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
+                    }
+                    Switch(checked = settings.remindersEnabled, onCheckedChange = {
+                        onReminders(it); if (it) onRequestNotifications()
+                    })
+                }
+                Text("Remind me before expiry",
+                    style = MaterialTheme.typography.bodyMedium, color = p.ink)
+                FlowRowChips(listOf("1 day", "2 days", "3 days", "5 days"),
+                    "${settings.reminderDaysBefore} day" +
+                        if (settings.reminderDaysBefore == 1) "" else "s") { label ->
+                    onReminderDays(label.substringBefore(" ").toInt())
+                }
+            }
+        }
+        item {
+            SettingsSection("Your data") {
+                Text("Export is always free. Files go wherever you choose — that is the " +
+                    "backup story, since there is no server.",
+                    style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
+                LeafButton("Export everything (JSON)", onExportJson,
+                    Modifier.fillMaxWidth(), Icons.Filled.FileDownload)
+                QuietButton("Export pantry (CSV)", onExportCsv, Modifier.fillMaxWidth())
+                QuietButton("Import JSON or CSV", onImport, Modifier.fillMaxWidth(),
+                    Icons.Filled.FileUpload)
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onWaste, modifier = Modifier.weight(1f)) { Text("Waste log") }
-                OutlinedButton(onClick = onPriceCalc, modifier = Modifier.weight(1f)) { Text("Price compare") }
+                QuietButton("Waste log", onWaste, Modifier.weight(1f), Icons.Filled.DeleteOutline)
+                QuietButton("Price compare", onPriceCalc, Modifier.weight(1f),
+                    Icons.Filled.Calculate)
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("About", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("PantryLedger tracks inventory and dates only. Suggested shelf-life dates are estimates; always follow the date printed on the package and your own judgement.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { uriHandler.openUri("https://pantrypilot.singhsec.com/pantrypilot-privacy") }) {
-                        Text("Privacy policy")
-                    }
-                    TextButton(onClick = { uriHandler.openUri("https://pantrypilot.singhsec.com/pantrypilot-support") }) {
-                        Text("Support — support@singhsec.com")
-                    }
-                }
+            SettingsSection("About") {
+                Text("PantryLedger tracks inventory and dates only. Suggested shelf-life " +
+                    "dates are estimates; always follow the date printed on the package " +
+                    "and your own judgement.",
+                    style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
+                TextButton(onClick = {
+                    uriHandler.openUri("https://pantrypilot.singhsec.com/pantrypilot-privacy")
+                }) { Text("Privacy policy", color = p.leaf) }
+                TextButton(onClick = {
+                    uriHandler.openUri("https://pantrypilot.singhsec.com/pantrypilot-support")
+                }) { Text("Support — support@singhsec.com", color = p.leaf) }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val p = market()
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Eyebrow(title, p.amber)
+        Column(Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(p.paper)
+            .border(1.dp, p.line, RoundedCornerShape(20.dp))
+            .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content)
     }
 }

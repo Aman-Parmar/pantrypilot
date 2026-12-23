@@ -6,6 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -73,24 +75,50 @@ fun WearApp() {
         onDispose { Wearable.getDataClient(context).removeListener(listener) }
     }
 
-    MaterialTheme {
+    // Fresh market shelf, watch edition: deep green-black, cream, sprout + ripe.
+    val marketColors = Colors(
+        primary = Color(0xFF8FD694), primaryVariant = Color(0xFF2E7D4F),
+        secondary = Color(0xFFFF9E4F), secondaryVariant = Color(0xFFDE6412),
+        background = Color(0xFF0A2013), surface = Color(0xFF122B1B),
+        error = Color(0xFFFF9270),
+        onPrimary = Color(0xFF0A2E18), onSecondary = Color(0xFF3A1E05),
+        onBackground = Color(0xFFF2E9D3), onSurface = Color(0xFFF2E9D3),
+        onSurfaceVariant = Color(0xFFB9C6AC), onError = Color(0xFF3A1408),
+    )
+    MaterialTheme(colors = marketColors,
+        typography = Typography(
+            title1 = Typography().title1.copy(fontFamily = FontFamily.Serif),
+            title2 = Typography().title2.copy(fontFamily = FontFamily.Serif),
+            title3 = Typography().title3.copy(fontFamily = FontFamily.Serif),
+        )) {
         Scaffold(timeText = { TimeText() }, vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) }) {
             ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    Text("PantryLedger", style = MaterialTheme.typography.title3, fontWeight = FontWeight.Bold)
+                    Column {
+                        Text("PANTRYLEDGER", style = MaterialTheme.typography.caption3,
+                            color = MaterialTheme.colors.secondary, fontWeight = FontWeight.Bold)
+                        Text(if (showExpiring) "Use first" else "The list",
+                            style = MaterialTheme.typography.title2, fontWeight = FontWeight.Bold)
+                    }
                 }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Chip(onClick = { showExpiring = false },
                             label = { Text("List (${items.count { !it.checked }})") },
                             colors = ChipDefaults.chipColors(
-                                backgroundColor = if (!showExpiring) MaterialTheme.colors.primary else MaterialTheme.colors.surface))
+                                backgroundColor = if (!showExpiring) Color(0xFF2E7D4F)
+                                    else MaterialTheme.colors.surface,
+                                contentColor = if (!showExpiring) Color(0xFFF6EFDB)
+                                    else MaterialTheme.colors.onSurface))
                         Chip(onClick = { showExpiring = true },
                             label = { Text("Use first") },
                             colors = ChipDefaults.chipColors(
-                                backgroundColor = if (showExpiring) MaterialTheme.colors.primary else MaterialTheme.colors.surface))
+                                backgroundColor = if (showExpiring) Color(0xFF2E7D4F)
+                                    else MaterialTheme.colors.surface,
+                                contentColor = if (showExpiring) Color(0xFFF6EFDB)
+                                    else MaterialTheme.colors.onSurface))
                     }
                 }
                 if (showExpiring) {
@@ -99,10 +127,16 @@ fun WearApp() {
                             style = MaterialTheme.typography.body2) }
                     } else {
                         items(expiring) { (name, label) ->
-                            Card(onClick = {}) {
+                            Card(onClick = {},
+                                backgroundPainter = CardDefaults.cardBackgroundPainter(
+                                    startBackgroundColor = Color(0xFF122B1B),
+                                    endBackgroundColor = Color(0xFF183723)),
+                                contentColor = MaterialTheme.colors.onSurface) {
                                 Column {
                                     Text(name, style = MaterialTheme.typography.title3)
-                                    Text(label, style = MaterialTheme.typography.body2)
+                                    Text(label, style = MaterialTheme.typography.body2,
+                                        color = MaterialTheme.colors.secondary,
+                                        fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -132,6 +166,15 @@ fun WearApp() {
                                 label = { Text(item.name) },
                                 secondaryLabel = { Text("${item.qty} ${item.unit}") },
                                 toggleControl = { Checkbox(checked = item.checked) },
+                                colors = ToggleChipDefaults.toggleChipColors(
+                                    checkedStartBackgroundColor = Color(0xFF1C4A2E),
+                                    checkedEndBackgroundColor = Color(0xFF1C4A2E),
+                                    uncheckedStartBackgroundColor = Color(0xFF122B1B),
+                                    uncheckedEndBackgroundColor = Color(0xFF122B1B),
+                                    checkedContentColor = Color(0xFFB9C6AC),
+                                    uncheckedContentColor = Color(0xFFF2E9D3),
+                                    checkedSecondaryContentColor = Color(0xFF8FA583),
+                                    uncheckedSecondaryContentColor = Color(0xFFB9C6AC)),
                                 modifier = Modifier.fillMaxWidth())
                         }
                     }

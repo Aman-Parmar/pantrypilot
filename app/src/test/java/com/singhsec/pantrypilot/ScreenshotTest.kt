@@ -37,13 +37,7 @@ class ScreenshotTest {
             PantryTheme("light") {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Scaffold(bottomBar = {
-                        if (tab != null) NavigationBar {
-                            Tab.entries.forEach { t ->
-                                NavigationBarItem(selected = t == tab, onClick = {},
-                                    icon = { Icon(t.icon, contentDescription = t.label) },
-                                    label = { Text(t.label) })
-                            }
-                        }
+                        if (tab != null) MarketNavBar(selected = tab, onSelect = {})
                     }) { padding -> Box(Modifier.padding(padding)) { content() } }
                 }
             }
@@ -102,8 +96,13 @@ class ScreenshotTest {
         composeRule.setContent {
             PantryTheme("dark") {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    HomeScreen(DemoData.pantry, openListCount = 5, isPro = true,
-                        onItem = {}, onUseOne = {}, onAutoList = {}, onGoLists = {}, onGoPantry = {})
+                    Scaffold(bottomBar = { MarketNavBar(Tab.HOME, {}) }) { padding ->
+                        Box(Modifier.padding(padding)) {
+                            HomeScreen(DemoData.pantry, openListCount = 5, isPro = true,
+                                onItem = {}, onUseOne = {}, onAutoList = {}, onGoLists = {},
+                                onGoPantry = {}, onScan = {})
+                        }
+                    }
                 }
             }
         }
@@ -115,24 +114,24 @@ class ScreenshotTest {
         composeRule.setContent {
             Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
                 Column(
-                    Modifier.size(340.dp).clip(CircleShape).background(Color(0xFF101510)).padding(horizontal = 52.dp, vertical = 44.dp),
+                    Modifier.size(340.dp).clip(CircleShape).background(Color(0xFF0A2013)).padding(horizontal = 52.dp, vertical = 44.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("PantryLedger", color = Color.White, fontWeight = FontWeight.Bold,
+                    Text("The list", color = Color(0xFFFFF6E8), fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium)
-                    Text("List (5) · Use first", color = Color(0xFF7BD79B),
+                    Text("5 TO GET · USE FIRST", color = Color(0xFFFF9E4F),
                         style = MaterialTheme.typography.bodyMedium)
                     DemoData.listItems.take(4).forEach { item ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.CheckCircle, contentDescription = null,
-                                tint = if (item.checked) Color(0xFF7BD79B) else Color.Gray)
+                                tint = if (item.checked) Color(0xFF8FD694) else Color(0xFFB9C6AC))
                             Spacer(Modifier.width(10.dp))
                             Text(item.name, color = Color.White,
                                 textDecoration = if (item.checked) TextDecoration.LineThrough else null,
                                 style = MaterialTheme.typography.titleMedium)
                         }
                     }
-                    Text("Chicken breast · Use today", color = Color(0xFFFFD54F),
+                    Text("Chicken breast · use today", color = Color(0xFFFFC46B),
                         style = MaterialTheme.typography.bodyMedium)
                 }
             }

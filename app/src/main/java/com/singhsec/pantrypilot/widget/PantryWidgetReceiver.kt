@@ -2,29 +2,29 @@ package com.singhsec.pantrypilot.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.*
-import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.layout.*
-import androidx.glance.material3.ColorProviders
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
 import com.singhsec.pantrypilot.MainActivity
 import com.singhsec.pantrypilot.data.PantryDatabase
+import com.singhsec.pantrypilot.domain.ExpiryStatus
 import com.singhsec.pantrypilot.domain.daysUntil
 import com.singhsec.pantrypilot.domain.expiryLabel
-import com.singhsec.pantrypilot.ui.DarkColorsForWidget
-import com.singhsec.pantrypilot.ui.LightColorsForWidget
+import com.singhsec.pantrypilot.domain.expiryStatus
 
+/** Fresh-market widget: deep leaf panel, cream type, expiry color dots. */
 class PantryWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val db = PantryDatabase.get(context)
@@ -36,35 +36,63 @@ class PantryWidget : GlanceAppWidget() {
         val openListCount = db.lists().allItemsOnce()
             .count { !it.checked && it.listId !in templateIds }
         provideContent {
-            GlanceTheme(colors = ColorProviders(LightColorsForWidget, DarkColorsForWidget)) {
-                WidgetContent(expiring.map { it.name to expiryLabel(it.expiryEpochDay) }, openListCount)
-            }
+            WidgetContent(
+                expiring.map {
+                    Triple(it.name, expiryLabel(it.expiryEpochDay), expiryStatus(it.expiryEpochDay))
+                },
+                openListCount)
         }
     }
 }
 
+private val LeafDeep = ColorProvider(Color(0xFF0B3D22))
+private val Cream = ColorProvider(Color(0xFFFFF6E8))
+private val CreamSoft = ColorProvider(Color(0xFFC9DCC2))
+private val Amber = ColorProvider(Color(0xFFFFC46B))
+private val Ripe = ColorProvider(Color(0xFFFF9E4F))
+private val Sprout = ColorProvider(Color(0xFF8FD694))
+private val Clay = ColorProvider(Color(0xFFFF9270))
+
 @Composable
-private fun WidgetContent(expiring: List<Pair<String, String>>, openListCount: Int) {
+private fun WidgetContent(
+    expiring: List<Triple<String, String, ExpiryStatus>>, openListCount: Int
+) {
     Column(
         modifier = GlanceModifier.fillMaxSize()
-            .background(GlanceTheme.colors.widgetBackground)
-            .cornerRadius(16.dp).padding(14.dp)
+            .background(LeafDeep)
+            .cornerRadius(24.dp).padding(16.dp)
             .clickable(actionStartActivity<MainActivity>())
     ) {
-        Text("Use first", style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 16.sp,
-            color = GlanceTheme.colors.onSurface))
+        Text("PANTRYLEDGER · USE FIRST", style = TextStyle(
+            fontWeight = FontWeight.Bold, fontSize = 10.sp, color = Amber))
         Spacer(GlanceModifier.height(6.dp))
         if (expiring.isEmpty()) {
-            Text("Nothing expiring soon.", style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurface))
+            Text("Nothing expiring soon.", style = TextStyle(
+                fontSize = 14.sp, color = Cream))
+            Text("The shelf is in good shape.", style = TextStyle(
+                fontSize = 12.sp, color = CreamSoft))
         } else {
-            expiring.forEach { (name, label) ->
-                Text("$name · $label", style = TextStyle(fontSize = 13.sp, color = GlanceTheme.colors.onSurface),
-                    maxLines = 1)
+            expiring.forEach { (name, label, status) ->
+                val dot = when (status) {
+                    ExpiryStatus.EXPIRED -> Clay
+                    ExpiryStatus.TODAY -> Ripe
+                    ExpiryStatus.SOON -> Amber
+                    else -> Sprout
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("● ", style = TextStyle(fontSize = 11.sp, color = dot))
+                    Text(name, style = TextStyle(
+                        fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Cream),
+                        maxLines = 1, modifier = GlanceModifier.defaultWeight())
+                    Text(label, style = TextStyle(fontSize = 12.sp, color = dot),
+                        maxLines = 1)
+                }
+                Spacer(GlanceModifier.height(3.dp))
             }
         }
         Spacer(GlanceModifier.height(8.dp))
-        Text("$openListCount item(s) on your shopping list",
-            style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.primary))
+        Text("$openListCount to get on the shopping list",
+            style = TextStyle(fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Amber))
     }
 }
 
