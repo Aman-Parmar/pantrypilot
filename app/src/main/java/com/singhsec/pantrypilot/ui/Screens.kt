@@ -85,7 +85,7 @@ fun HomeScreen(pantry: List<PantryItem>, openListCount: Int, isPro: Boolean,
                 Triple("$openListCount", "on the list", p.sprout),
             ))
         }
-        item { ScanHero(onClick = onScan, proLocked = !isPro) }
+        item { ScanHero(onClick = onScan) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 RipeButton(if (isPro) "Auto-build list" else "Auto-build (Pro)",
@@ -173,7 +173,7 @@ fun PantryScreen(pantry: List<PantryItem>, isPro: Boolean,
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 LeafButton("Add item", onAdd, Modifier.weight(1f), Icons.Filled.Add)
-                RipeButton(if (isPro) "Scan barcode" else "Scan (Pro)", onScan,
+                RipeButton("Scan barcode", onScan,
                     Modifier.weight(1f), Icons.Filled.QrCodeScanner)
             }
         }

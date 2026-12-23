@@ -395,11 +395,22 @@ private fun PriceTicket(letter: String, price: String, onPrice: (String) -> Unit
     }
 }
 
+/** "$19.99/year" -> "≈ $1.67/month, billed yearly". Falls back plainly. */
+internal fun perMonthLine(formattedPrice: String): String {
+    val amount = Regex("[0-9]+(?:[.,][0-9]{1,2})?").find(formattedPrice)
+        ?.value?.replace(',', '.')?.toDoubleOrNull()
+    if (amount == null || amount <= 0) return "Billed yearly."
+    val symbol = formattedPrice.takeWhile { !it.isDigit() }.trim()
+        .ifBlank { "$" }
+    return "≈ $symbol${"%.2f".format(amount / 12)}/month, billed yearly."
+}
+
 // ------------------------------------------------------------------ Paywall
 
 @Composable
 fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
-                  onBuy: (OfferInfo) -> Unit, onRestore: () -> Unit) {
+                  onBuy: (OfferInfo) -> Unit, onRestore: () -> Unit,
+                  onClose: () -> Unit = {}) {
     val p = market()
     val fallback = listOf(
         OfferInfo("pantrypilot_pro_annual", "Pro Annual — 7-day free trial", "$19.99/year", null, true, hasFreeTrial = true),
@@ -411,6 +422,12 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
         .sortedBy { offer ->
             order.indexOfFirst { offer.productId.contains(it) }.let { if (it < 0) 99 else it }
         }
+    // Annual preselected; tapping a plan selects it, CTA buys the selection.
+    var selectedId by rememberSaveable {
+        mutableStateOf(shown.firstOrNull { it.productId.contains("annual") }?.productId
+            ?: shown.firstOrNull()?.productId ?: "")
+    }
+    val selected = shown.firstOrNull { it.productId == selectedId } ?: shown.firstOrNull()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         // Deep-leaf hero with the shelf illustration.
@@ -419,11 +436,17 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
             .background(p.leafDeep)
             .padding(horizontal = 24.dp, vertical = 26.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Eyebrow("PantryLedger Pro", p.amber)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Eyebrow("PantryLedger Pro", p.amber) }
+                IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Filled.Close, contentDescription = "Close",
+                        tint = Color(0xFFFFF6E8))
+                }
+            }
             Text("The whole\nmarket shelf.", style = MaterialTheme.typography.displayMedium,
                 color = Color(0xFFFFF6E8))
-            Text("Free keeps 1 list, 50 pantry items, core expiry tracking and export — " +
-                "forever, and your data is never locked. Pro removes the ceilings.",
+            Text("Free: barcode scanning, 1 list, 50 items, expiry, export. " +
+                "Your data is never locked.",
                 style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD8E8D2))
             ShelfIllustration(onDark = true)
         }
@@ -451,7 +474,7 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                     Triple("Shopping lists", "1", "Unlimited"),
                     Triple("Expiry tracking + reminders", "✓", "✓"),
                     Triple("Export / import", "✓", "✓"),
-                    Triple("Barcode scanning", "—", "✓"),
+                    Triple("Barcode scanning", "✓", "✓"),
                     Triple("Auto-list from low + expiring", "—", "✓"),
                     Triple("Templates, recipes, waste stats", "—", "✓"),
                     Triple("Watch check-off, tile, complication", "—", "✓"),
@@ -481,12 +504,14 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
             } else {
                 shown.forEach { offer ->
                     val annual = offer.productId.contains("annual")
+                    val isSelected = offer.productId == selected?.productId
                     Row(Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
                         .background(if (annual) p.leafDeep else p.paper)
-                        .border(1.dp, if (annual) p.leafDeep else p.line,
+                        .border(if (isSelected) 2.5.dp else 1.dp,
+                            if (isSelected) p.ripe else if (annual) p.leafDeep else p.line,
                             RoundedCornerShape(20.dp))
-                        .clickable { onBuy(offer) }
+                        .clickable { selectedId = offer.productId }
                         .semantics {
                             contentDescription = "${offer.title}, ${offer.formattedPrice}"
                         }
@@ -501,9 +526,13 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                                     color = if (annual) Color(0xFFFFF6E8) else p.ink)
                                 if (annual) Stamp("Best value", p.amber)
                             }
+                            if (annual) {
+                                Text(perMonthLine(offer.formattedPrice),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFD8E8D2))
+                            }
                             if (offer.hasFreeTrial) {
-                                Text("7-day free trial, then billed yearly. " +
-                                    "Cancel anytime in Google Play.",
+                                Text("7-day free trial. Cancel anytime in Google Play.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (annual) Color(0xFFD8E8D2) else p.inkSoft)
                             }
@@ -515,6 +544,35 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                             fontSize = 16.sp, fontWeight = FontWeight.Bold,
                             color = if (annual) p.amber else p.leaf)
                     }
+                }
+                if (selected?.hasFreeTrial == true) {
+                    Column(Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(p.paper)
+                        .border(1.dp, p.line, RoundedCornerShape(20.dp))
+                        .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            "Today" to "Trial starts. Nothing charged.",
+                            "Anytime" to "Cancel in Google Play. No charge.",
+                            "Day 7" to "Billed ${selected.formattedPrice} unless cancelled.",
+                        ).forEach { (whenLabel, what) ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Text(whenLabel, fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                                    color = p.ripe, modifier = Modifier.width(52.dp))
+                                Text(what, style = MaterialTheme.typography.bodyMedium,
+                                    color = p.ink)
+                            }
+                        }
+                    }
+                }
+                selected?.let { offer ->
+                    LeafButton(
+                        if (offer.hasFreeTrial) "Start 7-day free trial"
+                        else "Get Pro · ${offer.formattedPrice}",
+                        { onBuy(offer) }, Modifier.fillMaxWidth(),
+                        Icons.Filled.WorkspacePremium)
                 }
                 Text(
                     if (offers.isEmpty())
@@ -570,7 +628,7 @@ fun OnboardingScreen(onStarter: () -> Unit, onEmpty: () -> Unit) {
         }
         LeafButton("Stock my first shelf", onStarter, Modifier.fillMaxWidth(),
             Icons.Filled.ShoppingBasket)
-        QuietButton("Start with empty shelves", onEmpty, Modifier.fillMaxWidth())
+        QuietButton("Skip — start empty", onEmpty, Modifier.fillMaxWidth())
         Text("Shelf-life dates we suggest are estimates — the date printed on the package always wins.",
             style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
     }
@@ -607,7 +665,7 @@ fun MoreScreen(settings: AppSettings, isPro: Boolean,
                     Text(if (isPro) "Pro active" else "PantryLedger Pro",
                         style = MaterialTheme.typography.headlineSmall,
                         color = Color(0xFFFFF6E8))
-                    Text(if (isPro) "Unlimited items, barcode, auto-list, watch."
+                    Text(if (isPro) "Unlimited items, auto-list, recipes, watch."
                          else "$3.99/mo · $19.99/yr with 7-day trial · $39.99 lifetime",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFFD8E8D2))

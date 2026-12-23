@@ -526,15 +526,14 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 
 /** Barcode hero action: deep-leaf panel with drawn barcode stripes. */
 @Composable
-fun ScanHero(onClick: () -> Unit, modifier: Modifier = Modifier, proLocked: Boolean = false) {
+fun ScanHero(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val p = market()
     Box(modifier.fillMaxWidth().height(104.dp)
         .clip(RoundedCornerShape(24.dp))
         .background(Brush.horizontalGradient(listOf(p.leafDeep, p.leafButton)))
         .clickable(role = Role.Button, onClick = onClick)
         .semantics {
-            contentDescription = if (proLocked) "Scan barcode, Pro feature"
-                else "Scan barcode to add an item"
+            contentDescription = "Scan barcode to add an item"
         }) {
         Canvas(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(150.dp)
             .padding(vertical = 18.dp, horizontal = 20.dp)) {
@@ -555,7 +554,7 @@ fun ScanHero(onClick: () -> Unit, modifier: Modifier = Modifier, proLocked: Bool
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
             .align(Alignment.CenterStart),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Eyebrow(if (proLocked) "Pro · fastest way in" else "Fastest way in", p.amber)
+            Eyebrow("Fastest way in · free", p.amber)
             Text("Scan to stock", style = MaterialTheme.typography.headlineMedium,
                 color = Color(0xFFFFF6E8))
         }

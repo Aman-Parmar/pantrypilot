@@ -1,6 +1,7 @@
 package com.singhsec.pantrypilot
 
 import com.singhsec.pantrypilot.domain.*
+import com.singhsec.pantrypilot.ui.perMonthLine
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDate
@@ -24,6 +25,11 @@ class LogicTest {
         assertEquals("3 items", counted(3, "item"))
         assertEquals("1 missing ingredient", counted(1, "missing ingredient"))
         assertEquals("2 recipes", counted(2, "recipe"))
+    }
+
+    @Test fun perMonthEquivalentIsHonest() {
+        assertEquals("≈ $1.67/month, billed yearly.", perMonthLine("$19.99/year"))
+        assertEquals("Billed yearly.", perMonthLine("price in Play"))
     }
 
     @Test fun shelfLifeSuggestionsAreBounded() {

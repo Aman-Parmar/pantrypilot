@@ -140,8 +140,8 @@ fun PantryLedgerApp(vm: PantryViewModel = viewModel()) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (!settings.onboarded) {
                 OnboardingScreen(
-                    onStarter = { vm.seedStarterPantry(); requestNotifications() },
-                    onEmpty = { vm.completeOnboarding(); requestNotifications() })
+                    onStarter = { vm.seedStarterPantry() },
+                    onEmpty = { vm.completeOnboarding() })
                 return@Surface
             }
             BackHandler(enabled = route != Route.Tabs) { route = Route.Tabs }
@@ -202,7 +202,8 @@ fun PantryLedgerApp(vm: PantryViewModel = viewModel()) {
                             onBack = { route = Route.Tabs })
                         Route.Paywall -> PaywallScreen(offers, isPro,
                             onBuy = { offer -> (context as? Activity)?.let { vm.billing.launchPurchase(it, offer) } },
-                            onRestore = { vm.billing.refresh(); vm.showMessage("Checking Google Play for previous purchases…") })
+                            onRestore = { vm.billing.refresh(); vm.showMessage("Checking Google Play for previous purchases…") },
+                            onClose = { route = Route.Tabs })
                         Route.Waste -> WasteScreen(waste, isPro, onUpgrade = { route = Route.Paywall })
                         Route.PriceCalc -> PriceCalcScreen()
                         Route.Tabs -> when (tab) {
@@ -212,12 +213,12 @@ fun PantryLedgerApp(vm: PantryViewModel = viewModel()) {
                                 onAutoList = { if (isPro) { vm.autoAddToList(); tab = Tab.LISTS } else route = Route.Paywall },
                                 onGoLists = { tab = Tab.LISTS },
                                 onGoPantry = { tab = Tab.PANTRY },
-                                onScan = { if (isPro) route = Route.Scan else route = Route.Paywall })
+                                onScan = { route = Route.Scan })
                             Tab.PANTRY -> PantryScreen(pantry, isPro,
                                 onItem = { route = Route.EditItem(it) },
                                 onUseOne = { vm.useOne(it) },
                                 onAdd = { route = Route.EditItem(null) },
-                                onScan = { if (isPro) route = Route.Scan else route = Route.Paywall })
+                                onScan = { route = Route.Scan })
                             Tab.LISTS -> ListsScreen(lists, selectedListId, listItems, isPro,
                                 onSelect = { vm.selectList(it) },
                                 onCreateList = { name, template -> vm.createList(name, template) },

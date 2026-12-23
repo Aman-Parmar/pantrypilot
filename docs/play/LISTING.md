@@ -1,7 +1,7 @@
 # Play listing — PantryLedger
 
 - **Title (28/30 chars):** PantryLedger: Expiry & Lists
-- **Short description (70/80 chars):** Expiry-first pantry and auto shopping list. No account, fully offline.
+- **Short description (71/80 chars):** Expiry-first pantry + auto grocery list. No account, no ads, offline.
 - **Category:** Food & Drink (alt: Shopping / Productivity — Food & Drink fits expiry intent)
 - **Tags/keywords (ASO):** pantry inventory, expiry date tracker, food expiration reminder,
   grocery list, shopping list, food waste, fridge inventory, freezer inventory,
@@ -10,9 +10,10 @@
 - **Support URL:** https://pantrypilot.singhsec.com/pantrypilot-support
 - **Support email:** support@singhsec.com
 - **Icon:** docs/play/icon-512.png · **Feature graphic:** docs/play/feature-graphic-1024x500.png
-- **Phone screenshots:** docs/screenshots/01–10 (Roborazzi, seeded demo pantry) ·
-  **Watch:** docs/screenshots/11-watch.png (preview render; replace with a real
-  Wear OS capture before submission if Play asks for watch screenshots)
+- **Phone screenshots:** docs/play/screenshots/phone/01–08 (1080×1920, RGB,
+  workflow story; headline variant in docs/play/screenshots/headline-variant/)
+- **Wear screenshots:** docs/play/screenshots/wear/ (1:1, RGB)
+- **Alt text:** docs/play/ALT-TEXT.md
 
 ## Full description (≤4000 chars)
 
@@ -35,7 +36,7 @@ A SHOPPING LIST THAT BUILDS ITSELF
 • Check items off on your Wear OS watch; use-first tile and complication on your wrist (Pro)
 
 ADD ITEMS FAST
-• Barcode scanning on-device (Pro), duplicates merge automatically
+• Barcode scanning on-device, free — duplicates merge automatically
 • Smart shelf-life date suggestions you can edit — estimates only, the printed
   package date always wins
 • Low-stock thresholds per item
@@ -50,10 +51,10 @@ YOUR DATA STAYS YOURS
 • Dark mode, large-text friendly, screen-reader labels
 
 FREE vs PRO
-Free forever: 1 shopping list, 50 pantry items, core expiry tracking,
-reminders, widget, export/import. Your data is never locked, even if Pro ends.
+Free forever: barcode scanning, 1 shopping list, 50 pantry items, core
+expiry tracking, reminders, widget, export/import. Your data is never locked, even if Pro ends.
 Pro ($3.99/month, $19.99/year with a 7-day free trial, or $39.99 lifetime)
-adds unlimited items and lists, barcode scanning, auto-list, templates,
+adds unlimited items and lists, auto-list, templates,
 recipes, waste stats and the watch app.
 
 PantryLedger tracks inventory and dates only. It does not provide nutrition,

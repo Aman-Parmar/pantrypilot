@@ -12,7 +12,8 @@ App uses Play Billing Library 8.3.0. Product IDs are hardcoded in
 Free vs Pro (enforced in-app, existing data never locked):
 - Free: 1 shopping list, 50 pantry items, core expiry, reminders, widget,
   export/import (always free), price-compare calculator.
-- Pro: unlimited items/lists, barcode scanning, auto-list, templates,
+- Free: barcode scanning, 1 list, 50 items, expiry, reminders, widget, export.
+- Pro: unlimited items/lists, auto-list, templates,
   recipes-lite, waste stats, Wear OS check-off/tile.
 Restore purchases button is on the paywall; entitlement re-queried on every
 app start and the offline cache is refreshed in both directions once Play

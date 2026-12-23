@@ -438,8 +438,7 @@ fun BarcodeScanScreen(onScanned: (String) -> Unit, onBack: () -> Unit) {
         Masthead(
             eyebrow = "Barcode · on-device",
             title = "Scan to stock",
-            standfirst = "Point the camera at a product barcode. Scanning runs on this " +
-                "phone — no image is uploaded, and the app has no internet permission.")
+standfirst = "On-device. Nothing is uploaded.")
         if (!hasPermission) {
             EmptyShelf("Camera permission needed for scanning.",
                 "Manual entry works without it. Grant camera access only if you want barcode add.",
@@ -517,7 +516,7 @@ fun BarcodeScanScreen(onScanned: (String) -> Unit, onBack: () -> Unit) {
 
 /** Viewfinder corner brackets + travelling ripe scan line. */
 @Composable
-private fun ScanFrameOverlay(modifier: Modifier = Modifier) {
+internal fun ScanFrameOverlay(modifier: Modifier = Modifier) {
     val p = market()
     val transition = rememberInfiniteTransition(label = "scanline")
     val travel by transition.animateFloat(
