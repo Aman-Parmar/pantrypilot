@@ -104,7 +104,7 @@ class QaUiTest {
         rule.mainClock.advanceTimeBy(2000) // let the row exit animation finish
         rule.onNodeWithText("Milk").assertExists()
         rule.onNodeWithText("Rice").assertDoesNotExist()
-        rule.onNodeWithText("Search the shelves…").performTextReplacement("zzz")
+        rule.onNodeWithText("milk").performTextReplacement("zzz")
         rule.onNodeWithText("Nothing matches.").assertExists()
         rule.onNodeWithText("Add item").performClick(); assertTrue(add)
         rule.onNodeWithText("Scan").performClick(); assertTrue(scan)
@@ -163,9 +163,8 @@ class QaUiTest {
         assertEquals("Weekly", applied?.name)
         rule.onNodeWithContentDescription("Edit Weekly").performClick()
         assertEquals(2L, selected)
-        rule.mainClock.autoAdvance = false
-        rule.onNodeWithContentDescription("+ List")
-            .performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithContentDescription("+ List").performClick()
+        rule.mainClock.autoAdvance = false // dialog cursor blink never idles
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("New list").assertExists()
         rule.onNodeWithText("Create").performSemanticsAction(SemanticsActions.OnClick)
@@ -216,8 +215,8 @@ class QaUiTest {
         }
         rule.onNodeWithContentDescription("Delete Soup").performClick()
         assertEquals("Soup", deleted?.title)
-        rule.mainClock.autoAdvance = false
-        rule.onNodeWithText("Save a recipe").performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithText("Save a recipe").performClick()
+        rule.mainClock.autoAdvance = false // dialog cursor blink never idles
         rule.mainClock.advanceTimeBy(500)
         val fields = rule.onAllNodes(hasSetTextAction())
         fields[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Pancakes")) }
@@ -297,6 +296,8 @@ class QaUiTest {
                 onPriceCalc = { price = true }, onPaywall = { paywall = true },
                 onRequestNotifications = { notif = true })
         }
+        rule.onNodeWithContentDescription("PantryLedger Pro").performClick()
+        assertTrue(paywall)
         rule.onNodeWithContentDescription("Dark").performScrollTo().performClick()
         assertEquals("dark", dark)
         rule.onNode(isToggleable()).performScrollTo().performClick()
@@ -311,13 +312,11 @@ class QaUiTest {
         rule.onNodeWithText("Import JSON or CSV").performScrollTo()
             .performSemanticsAction(SemanticsActions.OnClick)
         assertTrue(import)
-        rule.onNodeWithText("Waste log").performScrollTo()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Waste log"))
+        rule.onNodeWithText("Waste log")
             .performSemanticsAction(SemanticsActions.OnClick); assertTrue(waste)
-        rule.onNodeWithText("Price compare").performScrollTo()
+        rule.onNodeWithText("Price compare")
             .performSemanticsAction(SemanticsActions.OnClick); assertTrue(price)
-        rule.onNodeWithContentDescription("PantryLedger Pro").performScrollTo()
-            .performSemanticsAction(SemanticsActions.OnClick)
-        assertTrue(paywall)
     }
 
     @Test fun editorNewItemSave() {
