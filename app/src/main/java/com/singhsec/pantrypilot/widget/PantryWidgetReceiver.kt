@@ -20,18 +20,20 @@ import androidx.glance.unit.ColorProvider
 import com.singhsec.pantrypilot.MainActivity
 import com.singhsec.pantrypilot.data.PantryDatabase
 import com.singhsec.pantrypilot.domain.ExpiryStatus
-import com.singhsec.pantrypilot.domain.daysUntil
+import com.singhsec.pantrypilot.domain.PantrySnapshot
 import com.singhsec.pantrypilot.domain.expiryLabel
 import com.singhsec.pantrypilot.domain.expiryStatus
+import com.singhsec.pantrypilot.domain.useFirstItems
 
 /** Fresh-market widget: deep leaf panel, cream type, expiry color dots. */
 class PantryWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val db = PantryDatabase.get(context)
         val pantry = db.pantry().allOnce()
-        val expiring = pantry
-            .filter { val d = daysUntil(it.expiryEpochDay); d != null && d <= 7 }
-            .sortedBy { it.expiryEpochDay }.take(4)
+        val expiring = useFirstItems(pantry.map {
+            PantrySnapshot(it.id, it.name, it.quantity, it.unit, it.category,
+                it.expiryEpochDay, it.lowThreshold, it.lastPriceCents)
+        }, withinDays = 7, limit = 4)
         val templateIds = db.lists().allListsOnce().filter { it.isTemplate }.map { it.id }.toSet()
         val openListCount = db.lists().allItemsOnce()
             .count { !it.checked && it.listId !in templateIds }

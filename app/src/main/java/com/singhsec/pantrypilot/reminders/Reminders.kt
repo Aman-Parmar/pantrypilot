@@ -12,8 +12,9 @@ import androidx.work.*
 import com.singhsec.pantrypilot.R
 import com.singhsec.pantrypilot.data.PantryDatabase
 import com.singhsec.pantrypilot.data.SettingsStore
+import com.singhsec.pantrypilot.domain.PantrySnapshot
 import com.singhsec.pantrypilot.domain.counted
-import com.singhsec.pantrypilot.domain.daysUntil
+import com.singhsec.pantrypilot.domain.reminderSelection
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
@@ -25,14 +26,12 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val items = PantryDatabase.get(applicationContext).pantry().allOnce()
         // Recently expired through the reminder window — not items expired
         // months ago nagging every single day.
-        val expiring = items.filter {
-            val d = daysUntil(it.expiryEpochDay)
-            d != null && d in -3..settings.reminderDaysBefore.toLong()
-        }.sortedBy { it.expiryEpochDay }
-        val expiringNames = expiring.map { it.name }.toSet()
-        val low = items.filter {
-            it.lowThreshold > 0 && it.quantity <= it.lowThreshold && it.name !in expiringNames
-        }
+        val selection = reminderSelection(
+            items.map { PantrySnapshot(it.id, it.name, it.quantity, it.unit, it.category,
+                it.expiryEpochDay, it.lowThreshold, it.lastPriceCents) },
+            settings.reminderDaysBefore)
+        val expiring = selection.expiring
+        val low = selection.low
         if (expiring.isEmpty() && low.isEmpty()) return Result.success()
 
         val channelId = "pantry_reminders"

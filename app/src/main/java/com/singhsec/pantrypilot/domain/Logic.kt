@@ -1,7 +1,11 @@
 package com.singhsec.pantrypilot.domain
 
+import java.text.Normalizer
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import kotlin.math.roundToLong
 
 /** Pure logic: expiry math, units, pricing, auto-list, recipes, waste. Unit-tested. */
@@ -105,10 +109,13 @@ fun pricePerUnitLabel(unit: String): String = when (unitFamily(unit)) {
     else -> "per item"
 }
 
-/** Parse a user-typed price ("4.99") to cents, rounding; null if invalid/negative. */
+/** Parse a user-typed price ("4.99", "4,99", "$4.99") to cents, rounding;
+ * null if invalid, negative, or absurdly large. */
 fun priceStringToCents(s: String): Long? {
-    val v = s.trim().toDoubleOrNull() ?: return null
-    if (!v.isFinite() || v < 0) return null
+    var t = s.trim().removePrefix("$").trim()
+    if (',' in t && '.' !in t) t = t.replace(',', '.')
+    val v = t.toDoubleOrNull() ?: return null
+    if (!v.isFinite() || v < 0 || v > 1_000_000.0) return null
     return (v * 100).roundToLong()
 }
 
@@ -145,21 +152,34 @@ fun cheapestOption(options: List<PriceOption>): Int {
 
 fun formatMoney(cents: Long): String {
     val sign = if (cents < 0) "-" else ""
-    val a = kotlin.math.abs(cents)
+    val a = if (cents == Long.MIN_VALUE) Long.MAX_VALUE else kotlin.math.abs(cents)
     return "$sign$${a / 100}.${(a % 100).toString().padStart(2, '0')}"
+}
+
+/** Estimated list total in cents: open items only, rounded once at the end
+ * (per-item truncation undercounts fractional quantities). */
+fun estimatedTotalCents(items: List<Triple<Long?, Double, Boolean>>): Long {
+    var total = 0.0
+    for ((price, qty, checked) in items) {
+        if (checked || price == null || price < 0 || !qty.isFinite() || qty <= 0) continue
+        total += price * qty
+    }
+    return total.roundToLong()
 }
 
 fun formatQty(qty: Double): String =
     if (!qty.isFinite()) "0"
     else if (qty == qty.roundToLong().toDouble()) qty.roundToLong().toString()
-    else ("%.2f".format(qty)).trimEnd('0').trimEnd('.')
+    else ("%.2f".format(Locale.US, qty)).trimEnd('0').trimEnd('.')
 
 fun normalizeName(name: String): String =
-    name.trim().lowercase().replace(Regex("\\s+"), " ")
+    Normalizer.normalize(name.trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")
+        .replace(Regex("\\s+"), " ")
 
 /** Duplicate-merge key: same normalized name + unit + location merges quantities. */
 fun mergeKey(name: String, unit: String, location: String): String =
-    "${normalizeName(name)}|${unit.lowercase()}|${location.lowercase()}"
+    "${normalizeName(name)}|${unit.lowercase(Locale.ROOT)}|${location.lowercase(Locale.ROOT)}"
 
 data class PantrySnapshot(
     val id: Long, val name: String, val qty: Double, val unit: String,
@@ -189,7 +209,7 @@ fun autoListSuggestions(
         if (normalizeName(item.name) in alreadyOnList) continue
         val d = daysUntil(item.expiryEpochDay, today)
         when {
-            isLowStock(item) -> out += AutoSuggestion(
+            item.qty <= 0 || isLowStock(item) -> out += AutoSuggestion(
                 item.name, suggestedBuyQty(item.unit, item.lowThreshold), item.unit, item.category,
                 if (item.qty <= 0) "Out of stock" else "Low stock (${formatQty(item.qty)} ${item.unit} left)",
                 item.lastPriceCents)
@@ -209,10 +229,20 @@ fun autoListSuggestions(
  * words all appear in a pantry item name, or vice versa ("spinach" matches
  * "baby spinach"). Simple trailing-s plural handling.
  */
+/** Crude singular: tomatoes->tomato, berries->berry, eggs->egg, glass stays. */
+internal fun singular(word: String): String = when {
+    word.length > 4 && word.endsWith("ies") -> word.dropLast(3) + "y"
+    word.length > 4 && (word.endsWith("oes") || word.endsWith("ches") ||
+        word.endsWith("shes") || word.endsWith("sses") || word.endsWith("xes")) ->
+        word.dropLast(2)
+    word.length > 3 && word.endsWith("s") && !word.endsWith("ss") -> word.dropLast(1)
+    else -> word
+}
+
 fun recipeMatch(ingredients: List<String>, pantryNames: List<String>): Pair<List<String>, List<String>> {
     fun tokens(name: String): Set<String> = normalizeName(name)
         .split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
-        .map { if (it.length > 3 && it.endsWith("s")) it.dropLast(1) else it }.toSet()
+        .map { singular(it) }.toSet()
     val pantryTokens = pantryNames.map { tokens(it) }.filter { it.isNotEmpty() }
     val have = mutableListOf<String>(); val missing = mutableListOf<String>()
     for (ing in ingredients.map { it.trim() }.filter { it.isNotEmpty() }) {
@@ -235,7 +265,7 @@ fun wasteStats(entries: List<Pair<Boolean, Long?>>): WasteStats {
     return WasteStats(
         usedCount = entries.count { !it.first },
         thrownCount = thrown.size,
-        thrownValueCents = thrown.sumOf { it.second ?: 0L }
+        thrownValueCents = thrown.sumOf { (it.second ?: 0L).coerceAtLeast(0L) }
     )
 }
 
@@ -246,3 +276,85 @@ fun aisleOrder(category: String): Int {
     val i = order.indexOf(category)
     return if (i >= 0) i else order.size
 }
+
+/** Canonical spelling for known units/locations/categories (imports and
+ * custom entries arrive in any case); unknown values pass through trimmed. */
+fun canonicalUnit(unit: String): String =
+    UNITS.firstOrNull { it.equals(unit.trim(), ignoreCase = true) } ?: unit.trim()
+fun canonicalLocation(location: String): String =
+    LOCATIONS.firstOrNull { it.equals(location.trim(), ignoreCase = true) } ?: location.trim()
+fun canonicalCategory(category: String): String =
+    CATEGORIES.firstOrNull { it.equals(category.trim(), ignoreCase = true) } ?: category.trim()
+
+/** Free-plan gates. Merging into an existing item is never blocked, and
+ * existing data is never locked when Pro lapses — only new creation stops. */
+fun pantryAddBlocked(isPro: Boolean, currentCount: Int, limit: Int, merging: Boolean): Boolean =
+    !isPro && !merging && currentCount >= limit
+
+fun listCreateBlocked(isPro: Boolean, realListCount: Int, limit: Int, isTemplate: Boolean): Boolean =
+    !isPro && (isTemplate || realListCount >= limit)
+
+/** Quantity left after one "use" tap; null when the item is finished. */
+fun useOneRemaining(quantity: Double, unit: String): Double? {
+    val left = quantity - useStep(unit)
+    return if (left <= 0.0001) null else left
+}
+
+/** Duplicate-merge result fields: quantities add, earliest expiry wins,
+ * a known barcode/price is never lost to a blank. */
+data class MergeResult(val quantity: Double, val expiryEpochDay: Long?,
+                       val barcode: String?, val lastPriceCents: Long?)
+fun mergeFields(existingQty: Double, existingExpiry: Long?, existingBarcode: String?,
+                existingPrice: Long?, newQty: Double, newExpiry: Long?,
+                newBarcode: String?, newPrice: Long?): MergeResult = MergeResult(
+    quantity = existingQty + newQty,
+    expiryEpochDay = listOfNotNull(existingExpiry, newExpiry).minOrNull(),
+    barcode = existingBarcode ?: newBarcode,
+    lastPriceCents = newPrice ?: existingPrice)
+
+/** Names from [candidates] not already on the list (normalized, deduped). */
+fun namesToAdd(candidates: List<String>, alreadyOnList: Set<String>): List<String> =
+    candidates.map { it.trim() }.filter { it.isNotEmpty() }
+        .distinctBy { normalizeName(it) }
+        .filter { normalizeName(it) !in alreadyOnList }
+
+/** Which list to show: the selection if it still exists, else first real
+ * list, else first list, else null. Prevents a stale id showing empty
+ * items under another list's name. */
+fun resolveListId(lists: List<Pair<Long, Boolean>>, selectedId: Long?): Long? =
+    lists.firstOrNull { it.first == selectedId }?.first
+        ?: lists.firstOrNull { !it.second }?.first
+        ?: lists.firstOrNull()?.first
+
+/** The real (non-template) list watch sync / home count / auto-add target. */
+fun realListId(lists: List<Pair<Long, Boolean>>, selectedId: Long?): Long? =
+    lists.firstOrNull { it.first == selectedId && !it.second }?.first
+        ?: lists.firstOrNull { !it.second }?.first
+
+/** Reminder candidates: recently expired through the reminder window, plus
+ * low stock not already named as expiring. */
+data class ReminderSelection(val expiring: List<PantrySnapshot>, val low: List<PantrySnapshot>)
+fun reminderSelection(pantry: List<PantrySnapshot>, daysBefore: Int,
+                      today: LocalDate = LocalDate.now()): ReminderSelection {
+    val expiring = pantry.filter {
+        val d = daysUntil(it.expiryEpochDay, today)
+        d != null && d in -3..daysBefore.toLong()
+    }.sortedBy { it.expiryEpochDay }
+    val expiringNames = expiring.map { it.name }.toSet()
+    val low = pantry.filter { isLowStock(it) && it.name !in expiringNames }
+    return ReminderSelection(expiring, low)
+}
+
+/** Use-first selection for widget/watch: dated, within [withinDays]
+ * (already-expired included), soonest first, capped. */
+fun useFirstItems(pantry: List<PantrySnapshot>, withinDays: Long = 7, limit: Int = 4,
+                  today: LocalDate = LocalDate.now()): List<PantrySnapshot> =
+    pantry.filter { val d = daysUntil(it.expiryEpochDay, today); d != null && d <= withinDays }
+        .sortedBy { it.expiryEpochDay }.take(limit)
+
+/** Date-picker millis are UTC midnight; convert zone-independently so the
+ * chosen calendar day never shifts with the device timezone/DST. */
+fun epochDayFromUtcMillis(millis: Long): Long =
+    Instant.ofEpochMilli(millis).atZone(ZoneId.of("UTC")).toLocalDate().toEpochDay()
+fun utcMillisFromEpochDay(epochDay: Long): Long =
+    LocalDate.ofEpochDay(epochDay).atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli()

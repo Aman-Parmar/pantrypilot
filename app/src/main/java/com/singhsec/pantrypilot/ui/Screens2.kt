@@ -291,12 +291,9 @@ fun PriceCalcScreen() {
     var bPrice by rememberSaveable { mutableStateOf("7.49") }
     var bQty by rememberSaveable { mutableStateOf("900") }
     var unit by rememberSaveable { mutableStateOf("g") }
-    fun option(label: String, price: String, qty: String): PriceOption? {
-        val cents = priceStringToCents(price) ?: return null
-        val q = qty.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: return null
-        return PriceOption(label, cents, q, unit)
-    }
-    val options = listOfNotNull(option("Option A", aPrice, aQty), option("Option B", bPrice, bQty))
+    val options = listOfNotNull(
+        priceOptionInput("Option A", aPrice, aQty, unit),
+        priceOptionInput("Option B", bPrice, bQty, unit))
     val best = cheapestOption(options)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(horizontal = 20.dp, vertical = 18.dp),
@@ -395,6 +392,21 @@ private fun PriceTicket(letter: String, price: String, onPrice: (String) -> Unit
     }
 }
 
+/** Parse one price-compare ticket; null when price/size are not usable. */
+internal fun priceOptionInput(label: String, price: String, qty: String, unit: String): PriceOption? {
+    val cents = priceStringToCents(price) ?: return null
+    val q = qty.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: return null
+    return PriceOption(label, cents, q, unit)
+}
+
+/** Paywall order: annual first, then monthly, then lifetime, unknown last. */
+internal fun sortOffers(offers: List<OfferInfo>): List<OfferInfo> {
+    val order = listOf("annual", "monthly", "lifetime")
+    return offers.sortedBy { offer ->
+        order.indexOfFirst { offer.productId.contains(it) }.let { if (it < 0) 99 else it }
+    }
+}
+
 /** "$19.99/year" -> "≈ $1.67/month, billed yearly". Falls back plainly. */
 internal fun perMonthLine(formattedPrice: String): String {
     val amount = Regex("[0-9]+(?:[.,][0-9]{1,2})?").find(formattedPrice)
@@ -402,7 +414,7 @@ internal fun perMonthLine(formattedPrice: String): String {
     if (amount == null || amount <= 0) return "Billed yearly."
     val symbol = formattedPrice.takeWhile { !it.isDigit() }.trim()
         .ifBlank { "$" }
-    return "≈ $symbol${"%.2f".format(amount / 12)}/month, billed yearly."
+    return "≈ $symbol${"%.2f".format(java.util.Locale.US, amount / 12)}/month, billed yearly."
 }
 
 // ------------------------------------------------------------------ Paywall
@@ -417,11 +429,7 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
         OfferInfo("pantrypilot_pro_monthly", "Pro Monthly", "$3.99/month", null, true),
         OfferInfo("pantrypilot_pro_lifetime", "Pro Lifetime", "$39.99 once", null, false)
     )
-    val order = listOf("annual", "monthly", "lifetime")
-    val shown = (if (offers.isEmpty()) fallback else offers)
-        .sortedBy { offer ->
-            order.indexOfFirst { offer.productId.contains(it) }.let { if (it < 0) 99 else it }
-        }
+    val shown = sortOffers(if (offers.isEmpty()) fallback else offers)
     // Annual preselected; tapping a plan selects it, CTA buys the selection.
     var selectedId by rememberSaveable {
         mutableStateOf(shown.firstOrNull { it.productId.contains("annual") }?.productId

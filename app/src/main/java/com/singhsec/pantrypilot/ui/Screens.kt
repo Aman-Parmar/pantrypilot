@@ -232,7 +232,7 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
     val templates = lists.filter { it.isTemplate }
     val current = lists.firstOrNull { it.id == selectedId } ?: realLists.firstOrNull()
     val openItems = items.filter { !it.checked }
-    val total = openItems.sumOf { ((it.priceCents ?: 0) * it.quantity).toLong() }
+    val total = estimatedTotalCents(items.map { Triple(it.priceCents, it.quantity, it.checked) })
     val grouped = items.groupBy { it.category }.entries.sortedBy { aisleOrder(it.key) }
 
     Column(Modifier.fillMaxSize()) {

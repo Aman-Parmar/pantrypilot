@@ -63,9 +63,7 @@ import com.singhsec.pantrypilot.data.PantryItem
 import com.singhsec.pantrypilot.domain.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -90,7 +88,7 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
     var category by rememberSaveable { mutableStateOf(initial?.category ?: "Produce") }
     var lowThreshold by rememberSaveable { mutableStateOf(formatQty(initial?.lowThreshold ?: 0.0)) }
     var price by rememberSaveable {
-        mutableStateOf(initial?.lastPriceCents?.let { "%.2f".format(it / 100.0) } ?: "")
+        mutableStateOf(initial?.lastPriceCents?.let { "%.2f".format(java.util.Locale.US, it / 100.0) } ?: "")
     }
     var notes by rememberSaveable { mutableStateOf(initial?.notes ?: "") }
     var expiryTouched by rememberSaveable { mutableStateOf(initial != null) }
@@ -366,14 +364,13 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
     }
     if (showDatePicker) {
         val state = rememberDatePickerState(
-            initialSelectedDateMillis = LocalDate.ofEpochDay(expiryDay ?: LocalDate.now().toEpochDay())
-                .atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli())
+            initialSelectedDateMillis = utcMillisFromEpochDay(
+                expiryDay ?: LocalDate.now().toEpochDay()))
         DatePickerDialog(onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 Button(onClick = {
                     state.selectedDateMillis?.let { ms ->
-                        expiryDay = Instant.ofEpochMilli(ms).atZone(ZoneId.of("UTC"))
-                            .toLocalDate().toEpochDay()
+                        expiryDay = epochDayFromUtcMillis(ms)
                         expiryTouched = true
                     }
                     showDatePicker = false

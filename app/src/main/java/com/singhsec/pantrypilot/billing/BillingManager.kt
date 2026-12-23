@@ -22,6 +22,11 @@ object Products {
     val SUBS = listOf(MONTHLY, ANNUAL)
 }
 
+/** Entitlement rule: a PURCHASED subscription or lifetime product grants
+ * Pro; pending payments and other products do not. */
+internal fun grantsPro(productIds: List<String>, purchased: Boolean): Boolean =
+    purchased && productIds.any { it in Products.SUBS || it == Products.LIFETIME }
+
 data class OfferInfo(val productId: String, val title: String, val formattedPrice: String,
                      val offerToken: String?, val isSubscription: Boolean,
                      val hasFreeTrial: Boolean = false)
@@ -71,8 +76,7 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
                 val all = subPurchases + inappPurchases
                 all.forEach { handlePurchase(it) }
                 val pro = all.any {
-                    it.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                        it.products.any { p -> p in Products.SUBS || p == Products.LIFETIME }
+                    grantsPro(it.products, it.purchaseState == Purchase.PurchaseState.PURCHASED)
                 }
                 _isPro.value = pro
                 if (subsResult.responseCode == BillingClient.BillingResponseCode.OK &&
@@ -124,7 +128,10 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
             val token = preferredOffer(d)?.offerToken ?: offer.offerToken
             token?.let { builder.setOfferToken(it) }
             val flow = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(builder.build())).build()
-            client.launchBillingFlow(activity, flow)
+            val result = client.launchBillingFlow(activity, flow)
+            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                _message.value = "Google Play could not start checkout (${result.responseCode})."
+            }
         }
     }
 
@@ -144,7 +151,7 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
 
     private fun handlePurchase(purchase: Purchase) {
         if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return
-        if (purchase.products.none { it in Products.SUBS || it == Products.LIFETIME }) return
+        if (!grantsPro(purchase.products, purchased = true)) return
         if (!purchase.isAcknowledged) {
             val params = AcknowledgePurchaseParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build()
             client.acknowledgePurchase(params) { }

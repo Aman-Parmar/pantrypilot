@@ -76,7 +76,7 @@ interface PantryDao {
     @Update suspend fun update(item: PantryItem)
     @Delete suspend fun delete(item: PantryItem)
     @Query("SELECT COUNT(*) FROM pantry_items") suspend fun count(): Int
-    @Query("SELECT * FROM pantry_items WHERE barcode = :code LIMIT 1")
+    @Query("SELECT * FROM pantry_items WHERE barcode = :code ORDER BY (expiryEpochDay IS NULL), expiryEpochDay ASC, id ASC LIMIT 1")
     suspend fun byBarcode(code: String): PantryItem?
 }
 

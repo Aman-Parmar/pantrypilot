@@ -1,24 +1,40 @@
 package com.singhsec.pantrypilot.data
 
+import com.singhsec.pantrypilot.domain.canonicalCategory
+import com.singhsec.pantrypilot.domain.canonicalLocation
+import com.singhsec.pantrypilot.domain.canonicalUnit
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** Hand-rolled CSV/JSON export+import. Export is always free, never paywalled. */
 
 fun pantryToCsv(items: List<PantryItem>): String {
-    val sb = StringBuilder("name,quantity,unit,location,category,expiry_epoch_day,low_threshold,barcode,last_price_cents,notes\n")
+    val sb = StringBuilder("name,quantity,unit,location,category,expiry_epoch_day,low_threshold,barcode,last_price_cents,notes,photo_uri\n")
     for (i in items) {
         sb.append(listOf(i.name, i.quantity.toString(), i.unit, i.location, i.category,
             i.expiryEpochDay?.toString() ?: "", i.lowThreshold.toString(), i.barcode ?: "",
-            i.lastPriceCents?.toString() ?: "", i.notes).joinToString(",") { csvEscape(it) }).append('\n')
+            i.lastPriceCents?.toString() ?: "", i.notes, i.photoUri ?: "")
+            .joinToString(",") { csvEscape(it) }).append('\n')
     }
     return sb.toString()
 }
 
-fun csvEscape(s: String): String =
-    if (s.contains(',') || s.contains('"') || s.contains('\n')) "\"" + s.replace("\"", "\"\"") + "\"" else s
+fun csvEscape(raw: String): String {
+    // Spreadsheet formula injection: a leading =,+,-,@ would execute when
+    // the CSV is opened in a spreadsheet. Prefix an apostrophe (stripped
+    // again on import) so the cell stays text.
+    val s = if (raw.trimStart().firstOrNull() in listOf('=', '+', '-', '@', '\t', '\r'))
+        "'" + raw else raw
+    return if (s.contains(',') || s.contains('"') || s.contains('\n') || s.contains('\r'))
+        "\"" + s.replace("\"", "\"\"") + "\"" else s
+}
 
-fun parseCsv(text: String): List<List<String>> {
+internal fun csvUnescape(s: String): String =
+    if (s.length > 1 && s[0] == '\'' && s[1] in listOf('=', '+', '-', '@', '\t', '\r'))
+        s.drop(1) else s
+
+fun parseCsv(rawText: String): List<List<String>> {
+    val text = rawText.removePrefix("\uFEFF")
     val rows = mutableListOf<List<String>>()
     var row = mutableListOf<String>(); var field = StringBuilder(); var inQuotes = false
     var i = 0
@@ -55,21 +71,22 @@ fun pantryFromCsv(text: String): List<PantryItem> {
     val start = if (header.contains("name")) 1 else 0
     fun col(r: List<String>, name: String, fallback: Int): String {
         val idx = header.indexOf(name)
-        return r.getOrElse(if (idx >= 0) idx else fallback) { "" }.trim()
+        return csvUnescape(r.getOrElse(if (idx >= 0) idx else fallback) { "" }.trim())
     }
     return rows.drop(start).mapNotNull { r ->
         val name = col(r, "name", 0); if (name.isBlank()) return@mapNotNull null
         PantryItem(
             name = name,
             quantity = saneQty(col(r, "quantity", 1).toDoubleOrNull() ?: 1.0),
-            unit = col(r, "unit", 2).ifBlank { "item" },
-            location = col(r, "location", 3).ifBlank { "Pantry" },
-            category = col(r, "category", 4).ifBlank { "Other" },
+            unit = canonicalUnit(col(r, "unit", 2).ifBlank { "item" }),
+            location = canonicalLocation(col(r, "location", 3).ifBlank { "Pantry" }),
+            category = canonicalCategory(col(r, "category", 4).ifBlank { "Other" }),
             expiryEpochDay = saneEpochDay(col(r, "expiry_epoch_day", 5).toLongOrNull()),
             lowThreshold = saneQty(col(r, "low_threshold", 6).toDoubleOrNull() ?: 0.0, 0.0),
             barcode = col(r, "barcode", 7).ifBlank { null },
             lastPriceCents = saneCents(col(r, "last_price_cents", 8).toLongOrNull()),
-            notes = col(r, "notes", 9)
+            notes = col(r, "notes", 9),
+            photoUri = col(r, "photo_uri", 10).ifBlank { null }
         )
     }
 }
@@ -85,6 +102,7 @@ fun exportJson(
         put("location", i.location); put("category", i.category)
         i.expiryEpochDay?.let { put("expiryEpochDay", it) }
         put("lowThreshold", i.lowThreshold); i.barcode?.let { put("barcode", it) }
+        i.photoUri?.let { put("photoUri", it) }
         i.lastPriceCents?.let { put("lastPriceCents", it) }; put("notes", i.notes)
     }) } })
     root.put("lists", JSONArray().apply { lists.forEach { l -> put(JSONObject().apply {
@@ -94,6 +112,7 @@ fun exportJson(
         put("listId", i.listId); put("name", i.name); put("quantity", i.quantity)
         put("unit", i.unit); put("category", i.category)
         i.priceCents?.let { put("priceCents", it) }; put("checked", i.checked)
+        put("sortOrder", i.sortOrder)
     }) } })
     root.put("recipes", JSONArray().apply { recipes.forEach { r -> put(JSONObject().apply {
         put("title", r.title); put("ingredients", r.ingredients); put("notes", r.notes)
@@ -111,37 +130,39 @@ data class ImportBundle(
 )
 
 fun importJson(text: String): ImportBundle {
-    val root = JSONObject(text)
+    val root = JSONObject(text.removePrefix("\uFEFF").trim())
     val pantry = mutableListOf<PantryItem>()
     root.optJSONArray("pantry")?.let { arr ->
-        for (i in 0 until arr.length()) { val o = arr.getJSONObject(i)
+        for (i in 0 until arr.length()) { val o = arr.optJSONObject(i) ?: continue
             pantry += PantryItem(
-                name = o.optString("name"), quantity = saneQty(o.optDouble("quantity", 1.0)),
-                unit = o.optString("unit", "item").ifBlank { "item" },
-                location = o.optString("location", "Pantry").ifBlank { "Pantry" },
-                category = o.optString("category", "Other").ifBlank { "Other" },
+                name = o.optString("name").trim(), quantity = saneQty(o.optDouble("quantity", 1.0)),
+                unit = canonicalUnit(o.optString("unit", "item").ifBlank { "item" }),
+                location = canonicalLocation(o.optString("location", "Pantry").ifBlank { "Pantry" }),
+                category = canonicalCategory(o.optString("category", "Other").ifBlank { "Other" }),
                 expiryEpochDay = saneEpochDay(if (o.has("expiryEpochDay")) o.optLong("expiryEpochDay") else null),
                 lowThreshold = saneQty(o.optDouble("lowThreshold", 0.0), 0.0),
                 barcode = o.optString("barcode").ifBlank { null },
+                photoUri = o.optString("photoUri").ifBlank { null },
                 lastPriceCents = saneCents(if (o.has("lastPriceCents")) o.optLong("lastPriceCents") else null),
                 notes = o.optString("notes"))
         }
     }
     val itemsByList = mutableMapOf<Long, MutableList<ListItem>>()
     root.optJSONArray("listItems")?.let { arr ->
-        for (i in 0 until arr.length()) { val o = arr.getJSONObject(i)
+        for (i in 0 until arr.length()) { val o = arr.optJSONObject(i) ?: continue
             val lid = o.optLong("listId")
             itemsByList.getOrPut(lid) { mutableListOf() } += ListItem(
-                listId = 0, name = o.optString("name"), quantity = saneQty(o.optDouble("quantity", 1.0)),
-                unit = o.optString("unit", "item").ifBlank { "item" },
-                category = o.optString("category", "Other").ifBlank { "Other" },
+                listId = 0, name = o.optString("name").trim(), quantity = saneQty(o.optDouble("quantity", 1.0)),
+                unit = canonicalUnit(o.optString("unit", "item").ifBlank { "item" }),
+                category = canonicalCategory(o.optString("category", "Other").ifBlank { "Other" }),
                 priceCents = saneCents(if (o.has("priceCents")) o.optLong("priceCents") else null),
-                checked = o.optBoolean("checked"))
+                checked = o.optBoolean("checked"),
+                sortOrder = o.optInt("sortOrder", 0))
         }
     }
     val lists = mutableListOf<Pair<ShoppingList, List<ListItem>>>()
     root.optJSONArray("lists")?.let { arr ->
-        for (i in 0 until arr.length()) { val o = arr.getJSONObject(i)
+        for (i in 0 until arr.length()) { val o = arr.optJSONObject(i) ?: continue
             lists += ShoppingList(name = o.optString("name", "List").ifBlank { "List" },
                 isTemplate = o.optBoolean("isTemplate")) to
                 (itemsByList[o.optLong("id")] ?: emptyList()).filter { it.name.isNotBlank() }
@@ -149,15 +170,15 @@ fun importJson(text: String): ImportBundle {
     }
     val recipes = mutableListOf<Recipe>()
     root.optJSONArray("recipes")?.let { arr ->
-        for (i in 0 until arr.length()) { val o = arr.getJSONObject(i)
-            recipes += Recipe(title = o.optString("title"), ingredients = o.optString("ingredients"), notes = o.optString("notes"))
+        for (i in 0 until arr.length()) { val o = arr.optJSONObject(i) ?: continue
+            recipes += Recipe(title = o.optString("title").trim(), ingredients = o.optString("ingredients"), notes = o.optString("notes"))
         }
     }
     val waste = mutableListOf<WasteEntry>()
     root.optJSONArray("waste")?.let { arr ->
-        for (i in 0 until arr.length()) { val o = arr.getJSONObject(i)
-            waste += WasteEntry(itemName = o.optString("itemName"), thrownAway = o.optBoolean("thrownAway"),
-                valueCents = if (o.has("valueCents")) o.optLong("valueCents") else null,
+        for (i in 0 until arr.length()) { val o = arr.optJSONObject(i) ?: continue
+            waste += WasteEntry(itemName = o.optString("itemName").trim(), thrownAway = o.optBoolean("thrownAway"),
+                valueCents = saneCents(if (o.has("valueCents")) o.optLong("valueCents") else null),
                 atEpochDay = o.optLong("atEpochDay"))
         }
     }

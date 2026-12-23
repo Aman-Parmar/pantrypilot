@@ -15,14 +15,18 @@ import kotlinx.coroutines.launch
  * Watch check-off is a Pro feature, and the name is verified so a recycled
  * row id can never toggle the wrong item.
  */
+/** Parse a watch check-off payload "itemId:0|1:name" (name may contain
+ * colons); null when the id is not a number. */
+internal fun parseCheckPayload(payload: String): Triple<Long, Boolean, String>? {
+    val parts = payload.split(":", limit = 3)
+    val id = parts.getOrNull(0)?.toLongOrNull() ?: return null
+    return Triple(id, parts.getOrNull(1) == "1", parts.getOrNull(2).orEmpty())
+}
+
 class PhoneDataListenerService : WearableListenerService() {
     override fun onMessageReceived(event: MessageEvent) {
         if (event.path != "/pantry/check") return
-        val payload = String(event.data, Charsets.UTF_8)
-        val parts = payload.split(":", limit = 3)
-        val id = parts.getOrNull(0)?.toLongOrNull() ?: return
-        val checked = parts.getOrNull(1) == "1"
-        val name = parts.getOrNull(2).orEmpty()
+        val (id, checked, name) = parseCheckPayload(String(event.data, Charsets.UTF_8)) ?: return
         CoroutineScope(Dispatchers.IO).launch {
             if (!SettingsStore(applicationContext).settings.first().proCached) return@launch
             val dao = PantryDatabase.get(applicationContext).lists()

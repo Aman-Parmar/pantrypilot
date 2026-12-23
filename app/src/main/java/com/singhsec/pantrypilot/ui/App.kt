@@ -53,6 +53,7 @@ fun PantryLedgerApp(vm: PantryViewModel = viewModel()) {
     val pantry by vm.pantry.collectAsStateWithLifecycle()
     val lists by vm.lists.collectAsStateWithLifecycle()
     val listItems by vm.selectedListItems.collectAsStateWithLifecycle()
+    val realListItems by vm.realListItems.collectAsStateWithLifecycle()
     val selectedListId by vm.selectedListId.collectAsStateWithLifecycle()
     val recipes by vm.recipes.collectAsStateWithLifecycle()
     val waste by vm.waste.collectAsStateWithLifecycle()
@@ -207,7 +208,7 @@ fun PantryLedgerApp(vm: PantryViewModel = viewModel()) {
                         Route.Waste -> WasteScreen(waste, isPro, onUpgrade = { route = Route.Paywall })
                         Route.PriceCalc -> PriceCalcScreen()
                         Route.Tabs -> when (tab) {
-                            Tab.HOME -> HomeScreen(pantry, listItems.count { !it.checked }, isPro,
+                            Tab.HOME -> HomeScreen(pantry, realListItems.count { !it.checked }, isPro,
                                 onItem = { route = Route.EditItem(it) },
                                 onUseOne = { vm.useOne(it) },
                                 onAutoList = { if (isPro) { vm.autoAddToList(); tab = Tab.LISTS } else route = Route.Paywall },
