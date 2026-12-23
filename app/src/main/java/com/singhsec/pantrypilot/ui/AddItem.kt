@@ -177,6 +177,7 @@ fun FlowRowChips(options: List<String>, selected: String, onSelect: (String) -> 
 }
 
 /** CameraX + ML Kit bundled barcode model. Frames never leave the device. */
+@android.annotation.SuppressLint("UnsafeOptInUsageError")
 @OptIn(ExperimentalGetImage::class)
 @Composable
 fun BarcodeScanScreen(onScanned: (String) -> Unit, onBack: () -> Unit) {
