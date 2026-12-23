@@ -30,6 +30,19 @@ import java.time.LocalDate
 class QaUiTest {
     @get:Rule val rule = createComposeRule()
 
+    // AlertDialog windows never report idle under Robolectric (cursor blink
+    // in a separate window), so dialog actions are invoked directly on the
+    // semantics node instead of through Espresso-synced actions.
+    private fun SemanticsNodeInteraction.clickDirect() {
+        fetchSemanticsNode().config[SemanticsActions.OnClick].action?.invoke()
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+    }
+    private fun SemanticsNodeInteraction.setTextDirect(text: String) {
+        fetchSemanticsNode().config[SemanticsActions.SetText].action
+            ?.invoke(AnnotatedString(text))
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+    }
+
     private fun setScreen(content: @Composable () -> Unit) {
         rule.setContent {
             PantryTheme("light") {
@@ -148,7 +161,6 @@ class QaUiTest {
     }
 
     @Test fun listsNewListDialogBlockedStaysOpenAndTemplateChips() {
-        rule.mainClock.autoAdvance = false // dialog cursor blink never idles
         var applied: ShoppingList? = null; var selected: Long? = null
         val template = ShoppingList(2, "Weekly", isTemplate = true)
         setScreen {
@@ -165,14 +177,11 @@ class QaUiTest {
         rule.onNodeWithContentDescription("Edit Weekly").performClick()
         assertEquals(2L, selected)
         rule.onNodeWithContentDescription("+ List").performClick()
-        rule.mainClock.advanceTimeBy(1000)
         rule.onNodeWithText("New list").assertExists()
-        rule.onNodeWithText("Create").performClick()
-        rule.mainClock.advanceTimeBy(1000)
+        rule.onNodeWithText("Create").clickDirect()
         // Blocked creation keeps the dialog (and the typed name) alive.
         rule.onNodeWithText("New list").assertExists()
-        rule.onNodeWithText("Cancel").performClick()
-        rule.mainClock.advanceTimeBy(1000)
+        rule.onNodeWithText("Cancel").clickDirect()
         rule.onNodeWithText("New list").assertDoesNotExist()
     }
 
@@ -207,7 +216,6 @@ class QaUiTest {
     }
 
     @Test fun recipesCreateEditDelete() {
-        rule.mainClock.autoAdvance = false // dialog cursor blink never idles
         var saved: Recipe? = null; var deleted: Recipe? = null
         setScreen {
             RecipesScreen(listOf(Recipe(1, "Soup", "Rice", "")), emptyList(), isPro = true,
@@ -217,12 +225,10 @@ class QaUiTest {
         rule.onNodeWithContentDescription("Delete Soup").performClick()
         assertEquals("Soup", deleted?.title)
         rule.onNodeWithText("Save a recipe").performClick()
-        rule.mainClock.advanceTimeBy(1000)
         val fields = rule.onAllNodes(hasSetTextAction())
-        fields[0].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Pancakes")) }
-        fields[1].performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Flour\nEggs")) }
-        rule.onNodeWithText("Save").performClick()
-        rule.mainClock.advanceTimeBy(1000)
+        fields[0].setTextDirect("Pancakes")
+        fields[1].setTextDirect("Flour\nEggs")
+        rule.onNodeWithText("Save").clickDirect()
         assertEquals("Pancakes", saved?.title)
         assertEquals("Flour\nEggs", saved?.ingredients)
     }
