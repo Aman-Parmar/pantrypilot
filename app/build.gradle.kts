@@ -64,6 +64,7 @@ dependencies {
     implementation(libs.mlkit.barcode.scanning)
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.android)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
