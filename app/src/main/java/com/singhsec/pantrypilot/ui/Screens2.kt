@@ -143,9 +143,7 @@ fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolea
             },
             confirmButton = {
                 Button(onClick = {
-                    onSave(initial.copy(
-                        title = title.ifBlank { "Untitled" },
-                        ingredients = ingredients, notes = notes))
+                    onSave(recipeFromInput(initial, title, ingredients, notes))
                     showNew = false; editing = null
                 }) { Text("Save") }
             },
@@ -154,6 +152,12 @@ fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolea
             })
     }
 }
+
+/** Recipe editor save mapping: blank title becomes "Untitled". */
+internal fun recipeFromInput(initial: Recipe, title: String,
+                             ingredients: String, notes: String): Recipe =
+    initial.copy(title = title.trim().ifBlank { "Untitled" },
+        ingredients = ingredients, notes = notes)
 
 /** Ingredient chips: green check = in stock, orange outline = missing. */
 @OptIn(ExperimentalLayoutApi::class)

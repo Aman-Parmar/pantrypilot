@@ -4,7 +4,9 @@ import com.singhsec.pantrypilot.billing.OfferInfo
 import com.singhsec.pantrypilot.billing.Products
 import com.singhsec.pantrypilot.billing.grantsPro
 import com.singhsec.pantrypilot.domain.*
+import com.singhsec.pantrypilot.data.Recipe
 import com.singhsec.pantrypilot.ui.priceOptionInput
+import com.singhsec.pantrypilot.ui.recipeFromInput
 import com.singhsec.pantrypilot.ui.sortOffers
 import com.singhsec.pantrypilot.wear.WearSync
 import com.singhsec.pantrypilot.wear.parseCheckPayload
@@ -281,6 +283,15 @@ class QaLogicTest {
         assertEquals(Triple(7L, false, ""), parseCheckPayload("7"))
         assertNull(parseCheckPayload("abc:1:Milk"))
         assertNull(parseCheckPayload(""))
+    }
+
+    @Test fun recipeFromInputMapping() {
+        val blank = recipeFromInput(Recipe(title = ""), "  ", "Flour\nEggs", "note")
+        assertEquals("Untitled", blank.title)
+        assertEquals("Flour\nEggs", blank.ingredients)
+        val edit = recipeFromInput(Recipe(id = 7, title = "Soup"), " Stew ", "Rice", "")
+        assertEquals(7L, edit.id)
+        assertEquals("Stew", edit.title)
     }
 
     @Test fun aisleAndCountedEdges() {
