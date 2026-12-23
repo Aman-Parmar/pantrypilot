@@ -190,10 +190,10 @@ class ScreenshotTest {
                     style = MaterialTheme.typography.bodyMedium)
             }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Column(Modifier.size(270.dp).clip(CircleShape)
+                Column(Modifier.size(238.dp).clip(CircleShape)
                     .background(Color(0xFF0A2013))
                     .border(3.dp, p.line, CircleShape)
-                    .padding(horizontal = 42.dp, vertical = 38.dp),
+                    .padding(horizontal = 38.dp, vertical = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("The list", color = Color(0xFFFFF6E8), fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium)

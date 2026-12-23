@@ -88,9 +88,9 @@ fun HomeScreen(pantry: List<PantryItem>, openListCount: Int, isPro: Boolean,
         item { ScanHero(onClick = onScan) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RipeButton(if (isPro) "Auto-build list" else "Auto-build (Pro)",
+                RipeButton("Auto-build",
                     onAutoList, Modifier.weight(1f), Icons.Filled.AutoAwesome)
-                QuietButton("Shopping list", onGoLists, Modifier.weight(1f),
+                QuietButton("The list", onGoLists, Modifier.weight(1f),
                     Icons.Filled.ShoppingBasket)
             }
         }
@@ -173,7 +173,7 @@ fun PantryScreen(pantry: List<PantryItem>, isPro: Boolean,
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 LeafButton("Add item", onAdd, Modifier.weight(1f), Icons.Filled.Add)
-                RipeButton("Scan barcode", onScan,
+                RipeButton("Scan", onScan,
                     Modifier.weight(1f), Icons.Filled.QrCodeScanner)
             }
         }
@@ -236,8 +236,8 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
     val grouped = items.groupBy { it.category }.entries.sortedBy { aisleOrder(it.key) }
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Masthead(
                 eyebrow = "Receipt · grouped by aisle",
                 title = "The list")
@@ -263,7 +263,7 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RipeButton("Auto-add staples", onAutoList, Modifier.weight(1f),
+                RipeButton("Auto-add", onAutoList, Modifier.weight(1f),
                     Icons.Filled.AutoAwesome)
                 QuietButton("Price compare", onPriceCalc)
             }
@@ -285,9 +285,9 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
                             letterSpacing = 2.sp, color = p.ink)
                         MonoText("${current?.name ?: "Groceries"} · ${todayLine()}",
                             11, p.inkSoft, FontWeight.Normal)
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(6.dp))
                         DashedDivider()
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(6.dp))
                     }
                 }
                 item {

@@ -577,7 +577,8 @@ fun LedgerStats(stats: List<Triple<String, String, Color>>) {
                     Text(value, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
                         fontSize = 30.sp, color = color, maxLines = 1)
                     Text(label.uppercase(), fontSize = 9.5.sp, fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp, color = p.inkSoft, maxLines = 1)
+                        letterSpacing = 0.6.sp, color = p.inkSoft, maxLines = 2,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
         }
