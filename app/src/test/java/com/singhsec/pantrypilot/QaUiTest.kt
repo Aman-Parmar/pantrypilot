@@ -37,6 +37,12 @@ class QaUiTest {
         fetchSemanticsNode().config[SemanticsActions.OnClick].action?.invoke()
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
     }
+    private fun pumpFrames() {
+        repeat(20) {
+            rule.mainClock.advanceTimeByFrame()
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        }
+    }
     private fun unregisterIdling(): List<androidx.test.espresso.IdlingResource> {
         val registry = androidx.test.espresso.IdlingRegistry.getInstance()
         val resources = registry.resources.toList()
@@ -172,6 +178,7 @@ class QaUiTest {
     }
 
     @Test fun listsNewListDialogBlockedStaysOpenAndTemplateChips() {
+        rule.mainClock.autoAdvance = false // dialog cursor blink never idles
         var applied: ShoppingList? = null; var selected: Long? = null
         val template = ShoppingList(2, "Weekly", isTemplate = true)
         setScreen {
@@ -187,16 +194,16 @@ class QaUiTest {
         assertEquals("Weekly", applied?.name)
         rule.onNodeWithContentDescription("Edit Weekly").performClick()
         assertEquals(2L, selected)
-        rule.onNodeWithContentDescription("+ List").performClick()
+        rule.onNodeWithContentDescription("+ List").clickDirect()
+        pumpFrames()
         rule.onNodeWithText("New list").assertExists()
-        val idle = unregisterIdling()
-        try {
-            rule.onNodeWithText("Create").clickDirect()
-            // Blocked creation keeps the dialog (and the typed name) alive.
-            rule.onNodeWithText("New list").assertExists()
-            rule.onNodeWithText("Cancel").clickDirect()
-            rule.onNodeWithText("New list").assertDoesNotExist()
-        } finally { restoreIdling(idle) }
+        rule.onNodeWithText("Create").clickDirect()
+        pumpFrames()
+        // Blocked creation keeps the dialog (and the typed name) alive.
+        rule.onNodeWithText("New list").assertExists()
+        rule.onNodeWithText("Cancel").clickDirect()
+        pumpFrames()
+        rule.onNodeWithText("New list").assertDoesNotExist()
     }
 
     @Test fun listsDeleteConfirm() {
@@ -230,22 +237,24 @@ class QaUiTest {
     }
 
     @Test fun recipesCreateEditDelete() {
+        rule.mainClock.autoAdvance = false // dialog cursor blink never idles
         var saved: Recipe? = null; var deleted: Recipe? = null
         setScreen {
             RecipesScreen(listOf(Recipe(1, "Soup", "Rice", "")), emptyList(), isPro = true,
                 onSave = { saved = it }, onDelete = { deleted = it },
                 onAddMissing = {}, onUpgrade = {})
         }
-        rule.onNodeWithContentDescription("Delete Soup").performClick()
+        rule.onNodeWithContentDescription("Delete Soup").clickDirect()
+        pumpFrames()
         assertEquals("Soup", deleted?.title)
-        rule.onNodeWithText("Save a recipe").performClick()
-        val idle = unregisterIdling()
-        try {
-            val fields = rule.onAllNodes(hasSetTextAction())
-            fields[0].setTextDirect("Pancakes")
-            fields[1].setTextDirect("Flour\nEggs")
-            rule.onNodeWithText("Save").clickDirect()
-        } finally { restoreIdling(idle) }
+        rule.onNodeWithText("Save a recipe").clickDirect()
+        pumpFrames()
+        val fields = rule.onAllNodes(hasSetTextAction())
+        fields[0].setTextDirect("Pancakes")
+        fields[1].setTextDirect("Flour\nEggs")
+        pumpFrames()
+        rule.onNodeWithText("Save").clickDirect()
+        pumpFrames()
         assertEquals("Pancakes", saved?.title)
         assertEquals("Flour\nEggs", saved?.ingredients)
     }
