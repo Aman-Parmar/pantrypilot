@@ -12,9 +12,12 @@ import androidx.wear.watchface.complications.datasource.ComplicationRequest
 /** Watch-face complication: open shopping-list count, tap opens the watch app. */
 class ListComplicationService : ComplicationDataSourceService() {
 
-    override fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
+    override fun onComplicationRequest(
+        request: ComplicationRequest,
+        listener: ComplicationRequestListener
+    ) {
         val openCount = WearState.listItems(this).count { !it.checked }
-        return shortText(openCount)
+        listener.onComplicationData(shortText(openCount))
     }
 
     override fun getPreviewData(type: ComplicationType): ComplicationData = shortText(5)
