@@ -10,6 +10,7 @@ import androidx.wear.protolayout.material.layouts.PrimaryLayout
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
+import androidx.wear.tiles.TimelineBuilders
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
@@ -42,7 +43,7 @@ class ExpiringTileService : TileService() {
         val tile = TileBuilders.Tile.Builder()
             .setResourcesVersion("1")
             .setFreshnessIntervalMillis(60 * 60 * 1000)
-            .setTileTimeline(TileBuilders.Timeline.fromLayoutElement(layout))
+            .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout))
             .build()
         return Futures.immediateFuture(tile)
     }

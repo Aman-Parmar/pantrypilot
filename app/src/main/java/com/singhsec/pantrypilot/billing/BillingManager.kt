@@ -79,14 +79,14 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
                 .setProductId(Products.LIFETIME).setProductType(BillingClient.ProductType.INAPP).build())
         ).build()
         val found = mutableListOf<OfferInfo>()
-        client.queryProductDetailsAsync(subParams) { _, details ->
-            details.forEach { d ->
+        client.queryProductDetailsAsync(subParams) { _, result ->
+            result.productDetailsList.forEach { d ->
                 val offer = d.subscriptionOfferDetails?.firstOrNull()
                 val price = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice ?: ""
                 found += OfferInfo(d.productId, d.title, price, offer?.offerToken, true)
             }
-            client.queryProductDetailsAsync(inappParams) { _, inappDetails ->
-                inappDetails.forEach { d ->
+            client.queryProductDetailsAsync(inappParams) { _, inappResult ->
+                inappResult.productDetailsList.forEach { d ->
                     found += OfferInfo(d.productId, d.title,
                         d.oneTimePurchaseOfferDetails?.formattedPrice ?: "", null, false)
                 }
@@ -100,8 +100,8 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
         val params = QueryProductDetailsParams.newBuilder().setProductList(
             listOf(QueryProductDetailsParams.Product.newBuilder().setProductId(offer.productId).setProductType(type).build())
         ).build()
-        client.queryProductDetailsAsync(params) { _, details ->
-            val d = details.firstOrNull() ?: run { _message.value = "Product not available yet."; return@queryProductDetailsAsync }
+        client.queryProductDetailsAsync(params) { _, result ->
+            val d = result.productDetailsList.firstOrNull() ?: run { _message.value = "Product not available yet."; return@queryProductDetailsAsync }
             val builder = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d)
             offer.offerToken?.let { builder.setOfferToken(it) }
             val flow = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(builder.build())).build()
