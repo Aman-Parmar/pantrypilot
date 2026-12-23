@@ -5,7 +5,7 @@ plugins {
 }
 android {
     namespace = "com.singhsec.pantrypilot.wear"
-    compileSdk = 35
+    compileSdk = 36 // target stays 35 per Wear contract; newer AndroidX requires compiling against 36
     defaultConfig {
         applicationId = "com.singhsec.pantrypilot"
         minSdk = 30
@@ -38,5 +38,6 @@ dependencies {
     implementation(libs.androidx.wear.protolayout.material)
     implementation(libs.play.services.wearable)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
     testImplementation(libs.junit)
 }

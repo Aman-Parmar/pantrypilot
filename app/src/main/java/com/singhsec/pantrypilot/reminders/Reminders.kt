@@ -1,0 +1,69 @@
+package com.singhsec.pantrypilot.reminders
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.work.*
+import com.singhsec.pantrypilot.R
+import com.singhsec.pantrypilot.data.PantryDatabase
+import com.singhsec.pantrypilot.data.SettingsStore
+import com.singhsec.pantrypilot.domain.daysUntil
+import kotlinx.coroutines.flow.first
+import java.util.concurrent.TimeUnit
+
+/** Daily expiry + low-stock reminder. No exact alarms, no server. */
+class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val settings = SettingsStore(applicationContext).settings.first()
+        if (!settings.remindersEnabled) return Result.success()
+        val items = PantryDatabase.get(applicationContext).pantry().allOnce()
+        val expiring = items.filter {
+            val d = daysUntil(it.expiryEpochDay)
+            d != null && d <= settings.reminderDaysBefore
+        }.sortedBy { it.expiryEpochDay }
+        val low = items.filter { it.lowThreshold > 0 && it.quantity <= it.lowThreshold }
+        if (expiring.isEmpty() && low.isEmpty()) return Result.success()
+
+        val channelId = "pantry_reminders"
+        val nm = applicationContext.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(channelId, "Expiry reminders", NotificationManager.IMPORTANCE_DEFAULT))
+        val lines = mutableListOf<String>()
+        expiring.take(4).forEach { lines += "Use first: ${it.name}" }
+        if (low.isNotEmpty()) lines += "Low stock: ${low.take(3).joinToString { it.name }}"
+        val notification = NotificationCompat.Builder(applicationContext, channelId)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(
+                when {
+                    expiring.isNotEmpty() -> "${expiring.size} item(s) to use soon"
+                    else -> "Shopping list heads-up"
+                })
+            .setContentText(lines.firstOrNull() ?: "")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
+            .setAutoCancel(true)
+            .build()
+        if (ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS)
+            == PackageManager.PERMISSION_GRANTED) {
+            NotificationManagerCompat.from(applicationContext).notify(1001, notification)
+        }
+        return Result.success()
+    }
+}
+
+object Reminders {
+    private const val WORK_NAME = "pantry_daily_reminder"
+    fun schedule(context: Context) {
+        val request = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
+            .setInitialDelay(2, TimeUnit.HOURS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+    }
+    fun cancel(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+    }
+}
