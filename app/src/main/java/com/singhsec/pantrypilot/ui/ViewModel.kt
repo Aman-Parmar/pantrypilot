@@ -229,7 +229,7 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
                 db.lists().insertItem(ListItem(listId = id, name = s.name, quantity = s.qty,
                     unit = s.unit, category = s.category, priceCents = s.estPriceCents))
             }
-            showMessage("Added ${suggestions.size} item(s): ${suggestions.joinToString { it.name }}")
+            showMessage("Added ${counted(suggestions.size, "item")}: ${suggestions.joinToString { it.name }}")
         }
     }
 
@@ -245,7 +245,7 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
             items.filter { normalizeName(it.name) !in onList }.forEach {
                 db.lists().insertItem(it.copy(id = 0, listId = id, checked = false)); added++
             }
-            showMessage("Added $added item(s) from ${template.name}.")
+            showMessage("Added ${counted(added, "item")} from ${template.name}.")
         }
     }
 
@@ -270,7 +270,7 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
             }
             showMessage(
                 if (toAdd.isEmpty()) "Those ingredients are already on your list."
-                else "Added ${toAdd.size} missing ingredient(s) to your list.")
+                else "Added ${counted(toAdd.size, "missing ingredient")} to your list.")
         }
     }
 
@@ -332,12 +332,12 @@ class PantryViewModel(app: Application) : AndroidViewModel(app) {
                         bundle.waste.forEach { db.waste().insert(it) }
                     }
                     Reminders.schedule(getApplication())
-                    showMessage("Imported ${bundle.pantry.size} pantry items, ${bundle.lists.size} lists, ${bundle.recipes.size} recipes.")
+                    showMessage("Imported ${counted(bundle.pantry.size, "pantry item")}, ${counted(bundle.lists.size, "list")}, ${counted(bundle.recipes.size, "recipe")}.")
                 } else {
                     val items = pantryFromCsv(text)
                     db.withTransaction { items.forEach { db.pantry().insert(it) } }
                     Reminders.schedule(getApplication())
-                    showMessage("Imported ${items.size} pantry items from CSV.")
+                    showMessage("Imported ${counted(items.size, "pantry item")} from CSV.")
                 }
             } catch (e: Exception) {
                 showMessage("Import failed: ${e.message ?: "unrecognized file"}")

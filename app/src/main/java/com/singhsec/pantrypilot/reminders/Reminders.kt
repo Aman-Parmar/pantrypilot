@@ -12,6 +12,7 @@ import androidx.work.*
 import com.singhsec.pantrypilot.R
 import com.singhsec.pantrypilot.data.PantryDatabase
 import com.singhsec.pantrypilot.data.SettingsStore
+import com.singhsec.pantrypilot.domain.counted
 import com.singhsec.pantrypilot.domain.daysUntil
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
@@ -44,7 +45,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(
                 when {
-                    expiring.isNotEmpty() -> "${expiring.size} item(s) to use soon"
+                    expiring.isNotEmpty() -> "${counted(expiring.size, "item")} to use soon"
                     else -> "Shopping list heads-up"
                 })
             .setContentText(lines.firstOrNull() ?: "")

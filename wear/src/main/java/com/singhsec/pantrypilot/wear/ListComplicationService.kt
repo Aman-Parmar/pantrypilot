@@ -30,7 +30,9 @@ class ListComplicationService : ComplicationDataSourceService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return ShortTextComplicationData.Builder(
             PlainComplicationText.Builder("$openCount").build(),
-            PlainComplicationText.Builder("$openCount items on your shopping list").build()
+            PlainComplicationText.Builder(
+                if (openCount == 1) "1 item on your shopping list"
+                else "$openCount items on your shopping list").build()
         )
             .setTitle(PlainComplicationText.Builder("to buy").build())
             .setTapAction(tapIntent)

@@ -70,8 +70,12 @@ fun HomeScreen(pantry: List<PantryItem>, openListCount: Int, isPro: Boolean,
                 eyebrow = "PantryLedger · ${todayLine()}",
                 title = "Use first,\nwaste less.",
                 standfirst = when {
-                    expired > 0 -> "$expired item(s) past their date — check them first. Everything stays on this phone."
-                    expiringSoon > 0 -> "$expiringSoon item(s) want using in the next 3 days. Everything stays on this phone."
+                    expired > 0 -> if (expired == 1)
+                        "1 item past its date — check it first. Everything stays on this phone."
+                    else "$expired items past their dates — check them first. Everything stays on this phone."
+                    expiringSoon > 0 -> if (expiringSoon == 1)
+                        "1 item wants using in the next 3 days. Everything stays on this phone."
+                    else "$expiringSoon items want using in the next 3 days. Everything stays on this phone."
                     pantry.isEmpty() -> "Your shelves are bare. Stock the first one and dates sort themselves."
                     else -> "Nothing urgent. The shelf is in good shape — everything stays on this phone."
                 })
@@ -154,7 +158,7 @@ fun PantryScreen(pantry: List<PantryItem>, isPro: Boolean,
             Masthead(
                 eyebrow = "Every shelf, one ledger",
                 title = "The pantry",
-                standfirst = "${pantry.size} item(s) stocked" +
+                standfirst = "${counted(pantry.size, "item")} stocked" +
                     if (!isPro) " · free plan holds $FREE_PANTRY_LIMIT" else " · Pro, unlimited")
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
                 placeholder = { Text("Search the shelves…") },

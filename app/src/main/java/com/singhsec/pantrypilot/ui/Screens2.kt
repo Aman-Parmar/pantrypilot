@@ -82,7 +82,7 @@ fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolea
                         Column(Modifier.weight(1f)) {
                             Text(recipe.title, style = MaterialTheme.typography.headlineSmall,
                                 color = Color(0xFFFFF8EE))
-                            Text("${have.size} of ${ingredients.size} ingredients in stock",
+                            Text("${have.size} of ${counted(ingredients.size, "ingredient")} in stock",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color(0xFFFFF8EE).copy(alpha = 0.85f))
                         }

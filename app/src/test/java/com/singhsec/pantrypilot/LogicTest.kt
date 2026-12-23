@@ -18,6 +18,14 @@ class LogicTest {
         assertEquals("Expired 5 days ago", expiryLabel(today.minusDays(5).toEpochDay(), today))
     }
 
+    @Test fun countedUsesProperPlurals() {
+        assertEquals("0 items", counted(0, "item"))
+        assertEquals("1 item", counted(1, "item"))
+        assertEquals("3 items", counted(3, "item"))
+        assertEquals("1 missing ingredient", counted(1, "missing ingredient"))
+        assertEquals("2 recipes", counted(2, "recipe"))
+    }
+
     @Test fun shelfLifeSuggestionsAreBounded() {
         assertTrue(suggestedShelfLifeDays("Meat & seafood", "Fridge") <= 7)
         assertTrue(suggestedShelfLifeDays("Frozen", "Freezer") >= 90)

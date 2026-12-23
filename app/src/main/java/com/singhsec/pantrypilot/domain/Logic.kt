@@ -33,6 +33,10 @@ fun expiryLabel(expiryEpochDay: Long?, today: LocalDate = LocalDate.now()): Stri
     }
 }
 
+/** "1 item" / "3 items" — proper count grammar for UI copy, never "item(s)". */
+fun counted(count: Int, singular: String, plural: String = singular + "s"): String =
+    "$count ${if (count == 1) singular else plural}"
+
 val LOCATIONS = listOf("Fridge", "Freezer", "Pantry", "Counter", "Cellar")
 val CATEGORIES = listOf(
     "Produce", "Dairy & eggs", "Meat & seafood", "Bakery", "Frozen",
