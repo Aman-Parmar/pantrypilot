@@ -330,8 +330,8 @@ fun ExpiryDial(item: PantryItem, modifier: Modifier = Modifier, size: Dp = 58.dp
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(numeral, fontFamily = PlexMono, fontWeight = FontWeight.Medium,
-                fontSize = (size.value * 0.34f).sp, color = color, maxLines = 1,
-                lineHeight = (size.value * 0.36f).sp, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+                fontSize = (size.value * 0.30f).sp, color = color, maxLines = 1,
+                lineHeight = (size.value * 0.30f).sp, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
             Text(unit, fontFamily = PlexMono, fontSize = 8.sp, fontWeight = FontWeight.Medium,
                 letterSpacing = 0.sp, color = p.inkSoft, maxLines = 1)
         }
