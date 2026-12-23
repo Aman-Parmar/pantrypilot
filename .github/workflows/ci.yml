@@ -69,4 +69,6 @@ jobs:
           path: |
             app/build/outputs/bundle/release/*.aab
             wear/build/outputs/bundle/release/*.aab
+            app/build/outputs/apk/debug/*.apk
+            wear/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
