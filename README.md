@@ -10,7 +10,8 @@ PantryLedger because "Pantry Pilot" already exists on Google Play (see
 - Phone: Kotlin + Compose Material 3, Room, DataStore, WorkManager, Glance
   widget, CameraX + ML Kit bundled barcode model, Play Billing 8.3.0.
   compile/target SDK 36, minSdk 26.
-- Wear: Compose for Wear OS, use-first Tile, Data Layer sync (no server).
+- Wear: Compose for Wear OS, use-first Tile, list-count complication,
+  Data Layer sync (no server).
   target SDK 35, minSdk 30.
 - Pro: $3.99/mo, $19.99/yr (7-day trial), $39.99 lifetime. Free = 1 list,
   50 pantry items, core expiry, reminders, widget, export/import always free.

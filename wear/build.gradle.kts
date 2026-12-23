@@ -36,6 +36,8 @@ dependencies {
     implementation(libs.androidx.wear.tiles)
     implementation(libs.androidx.wear.protolayout)
     implementation(libs.androidx.wear.protolayout.material)
+    implementation(libs.androidx.wear.complications.data)
+    implementation(libs.androidx.wear.complications.data.source)
     implementation(libs.play.services.wearable)
     implementation(libs.guava)
     implementation(libs.kotlinx.coroutines.android)

@@ -30,6 +30,17 @@
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/pantry" />
             </intent-filter>
         </service>
+        <service android:name=".ListComplicationService" android:exported="true"
+            android:label="Shopping list count"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.watchface.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="3600" />
+        </service>
         <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
     </application>
 </manifest>

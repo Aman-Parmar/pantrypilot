@@ -15,4 +15,6 @@ Free vs Pro (enforced in-app, existing data never locked):
 - Pro: unlimited items/lists, barcode scanning, auto-list, templates,
   recipes-lite, waste stats, Wear OS check-off/tile.
 Restore purchases button is on the paywall; entitlement re-queried on every
-app start (covers grace period / account hold state changes from Play).
+app start and the offline cache is refreshed in both directions once Play
+answers, so a lapsed/refunded subscription stops counting as Pro (covers
+grace period / account hold state changes from Play).

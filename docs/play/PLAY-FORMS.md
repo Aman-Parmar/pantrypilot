@@ -8,6 +8,8 @@
   export files. Camera frames for barcode scanning are processed on-device
   and never stored or transmitted.
 - Is all user data encrypted in transit? **N/A — no data leaves the device.**
+  Android cloud Auto Backup is explicitly excluded in backup rules
+  (device-to-device transfer and user-chosen export files only).
   (Play Billing purchases are handled by Google Play itself.)
 - Can users request data deletion? Data is on-device; uninstalling deletes it,
   and export files are under the user's control. Support: support@singhsec.com.

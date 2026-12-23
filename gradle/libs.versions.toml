@@ -17,6 +17,7 @@ wearCompose = "1.4.1"
 wearTiles = "1.4.1"
 protolayout = "1.2.1"
 playServicesWearable = "18.2.0"
+wearWatchface = "1.2.1"
 coroutines = "1.10.2"
 junit = "4.13.2"
 robolectric = "4.16.1"
@@ -52,6 +53,8 @@ androidx-wear-tiles = { module = "androidx.wear.tiles:tiles", version.ref = "wea
 androidx-wear-protolayout = { module = "androidx.wear.protolayout:protolayout", version.ref = "protolayout" }
 androidx-wear-protolayout-material = { module = "androidx.wear.protolayout:protolayout-material", version.ref = "protolayout" }
 play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version.ref = "playServicesWearable" }
+androidx-wear-complications-data = { module = "androidx.wear.watchface:complications-data", version.ref = "wearWatchface" }
+androidx-wear-complications-data-source = { module = "androidx.wear.watchface:complications-data-source", version.ref = "wearWatchface" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 junit = { module = "junit:junit", version.ref = "junit" }

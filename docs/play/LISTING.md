@@ -32,7 +32,7 @@ A SHOPPING LIST THAT BUILDS ITSELF
 • Auto-add low-stock items and expiring staples (Pro)
 • Multiple lists grouped by aisle, with quantities, prices and an estimated total
 • Weekly-staples templates, price-per-unit comparison calculator
-• Check items off on your Wear OS watch; use-first tile on your wrist (Pro)
+• Check items off on your Wear OS watch; use-first tile and complication on your wrist (Pro)
 
 ADD ITEMS FAST
 • Barcode scanning on-device (Pro), duplicates merge automatically
