@@ -10,6 +10,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -64,7 +67,7 @@ fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolea
                         style = MaterialTheme.typography.bodySmall)
                     if (missing.isNotEmpty()) {
                         Text("Missing: ${missing.joinToString()}", style = MaterialTheme.typography.bodySmall,
-                            color = SoonOrange)
+                            color = MaterialTheme.colorScheme.error)
                         Button(onClick = { onAddMissing(missing) }) { Text("Add missing to list") }
                     } else if (ingredients.isNotEmpty()) {
                         Text("You can cook this tonight.", style = MaterialTheme.typography.bodyMedium,
@@ -78,9 +81,9 @@ fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolea
     }
     if (showNew || editing != null) {
         val initial = editing ?: Recipe(title = "")
-        var title by remember(initial.id, showNew) { mutableStateOf(initial.title) }
-        var ingredients by remember(initial.id, showNew) { mutableStateOf(initial.ingredients) }
-        var notes by remember(initial.id, showNew) { mutableStateOf(initial.notes) }
+        var title by rememberSaveable(initial.id, showNew) { mutableStateOf(initial.title) }
+        var ingredients by rememberSaveable(initial.id, showNew) { mutableStateOf(initial.ingredients) }
+        var notes by rememberSaveable(initial.id, showNew) { mutableStateOf(initial.notes) }
         AlertDialog(onDismissRequest = { showNew = false; editing = null },
             title = { Text(if (initial.id == 0L) "Save recipe" else "Edit recipe") },
             text = {
@@ -162,14 +165,15 @@ fun WasteScreen(waste: List<WasteEntry>, isPro: Boolean, onUpgrade: () -> Unit) 
 
 @Composable
 fun PriceCalcScreen() {
-    var aPrice by remember { mutableStateOf("4.99") }; var aQty by remember { mutableStateOf("500") }
-    var bPrice by remember { mutableStateOf("7.49") }; var bQty by remember { mutableStateOf("900") }
-    var unit by remember { mutableStateOf("g") }
-    fun cents(s: String) = (s.toDoubleOrNull()?.times(100))?.toLong()
-    val options = listOfNotNull(
-        cents(aPrice)?.let { aQty.toDoubleOrNull()?.let { q -> PriceOption("Option A", it, q, unit) } },
-        cents(bPrice)?.let { bQty.toDoubleOrNull()?.let { q -> PriceOption("Option B", it, q, unit) } }
-    )
+    var aPrice by rememberSaveable { mutableStateOf("4.99") }; var aQty by rememberSaveable { mutableStateOf("500") }
+    var bPrice by rememberSaveable { mutableStateOf("7.49") }; var bQty by rememberSaveable { mutableStateOf("900") }
+    var unit by rememberSaveable { mutableStateOf("g") }
+    fun option(label: String, price: String, qty: String): PriceOption? {
+        val cents = priceStringToCents(price) ?: return null
+        val q = qty.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 } ?: return null
+        return PriceOption(label, cents, q, unit)
+    }
+    val options = listOfNotNull(option("Option A", aPrice, aQty), option("Option B", bPrice, bQty))
     val best = cheapestOption(options)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -187,7 +191,8 @@ fun PriceCalcScreen() {
                     Text("${options[best].label} wins.", style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold)
                     per100.forEachIndexed { i, v ->
-                        if (v != null) Text("${options[i].label}: ${formatMoney(v.toLong())} per 100 $unit",
+                        if (v != null) Text(
+                            "${options[i].label}: ${formatMoney(kotlin.math.round(v).toLong())} ${pricePerUnitLabel(unit)}",
                             style = MaterialTheme.typography.bodyMedium)
                     }
                 }
@@ -205,8 +210,12 @@ private fun PriceOptionCard(label: String, price: String, onPrice: (String) -> U
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                 color = if (winner) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(price, onPrice, Modifier.weight(1f), label = { Text("Price $") }, singleLine = true)
-                OutlinedTextField(qty, onQty, Modifier.weight(1f), label = { Text("Size ($unit)") }, singleLine = true)
+                OutlinedTextField(price, onPrice, Modifier.weight(1f), label = { Text("Price $") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                OutlinedTextField(qty, onQty, Modifier.weight(1f), label = { Text("Size ($unit)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
         }
     }
@@ -216,11 +225,13 @@ private fun PriceOptionCard(label: String, price: String, onPrice: (String) -> U
 fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                   onBuy: (OfferInfo) -> Unit, onRestore: () -> Unit) {
     val fallback = listOf(
-        OfferInfo("pantrypilot_pro_annual", "Pro Annual — 7-day free trial", "$19.99/year", null, true),
+        OfferInfo("pantrypilot_pro_annual", "Pro Annual — 7-day free trial", "$19.99/year", null, true, hasFreeTrial = true),
         OfferInfo("pantrypilot_pro_monthly", "Pro Monthly", "$3.99/month", null, true),
         OfferInfo("pantrypilot_pro_lifetime", "Pro Lifetime", "$39.99 once", null, false)
     )
-    val shown = if (offers.isEmpty()) fallback else offers
+    val order = listOf("annual", "monthly", "lifetime")
+    val shown = (if (offers.isEmpty()) fallback else offers)
+        .sortedBy { offer -> order.indexOfFirst { offer.productId.contains(it) }.let { if (it < 0) 99 else it } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("PantryLedger Pro", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
@@ -231,7 +242,7 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
             "Barcode scanning to add items fast",
             "Auto-list from low stock and expiring staples",
             "List templates, recipes-lite, waste stats",
-            "Wear OS list check-off and use-first tile"
+            "Wear OS list check-off, use-first tile and complication"
         ).forEach { line ->
             Row { Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(10.dp)); Text(line, style = MaterialTheme.typography.bodyLarge) }
@@ -244,12 +255,12 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                     fontWeight = FontWeight.SemiBold)
             }
         } else {
-            shown.sortedByDescending { it.productId.contains("annual") }.forEach { offer ->
+            shown.forEach { offer ->
                 Card(Modifier.fillMaxWidth().clickable { onBuy(offer) }) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(offer.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            if (offer.productId.contains("annual"))
+                            if (offer.hasFreeTrial)
                                 Text("7-day free trial, then billed yearly. Cancel anytime in Google Play.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -259,7 +270,11 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                     }
                 }
             }
-            Text("Prices shown are from Google Play for your region. Subscriptions renew automatically until cancelled in Google Play settings.",
+            Text(
+                if (offers.isEmpty())
+                    "US prices shown; Google Play confirms your local price before you pay. Subscriptions renew automatically until cancelled in Google Play settings."
+                else
+                    "Prices shown are from Google Play for your region. Subscriptions renew automatically until cancelled in Google Play settings.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         OutlinedButton(onClick = onRestore, modifier = Modifier.fillMaxWidth()) { Text("Restore purchases") }

@@ -9,7 +9,7 @@ val LeafGreen = Color(0xFF1B7A43)
 val DeepGreen = Color(0xFF14532D)
 val Amber = Color(0xFFF59E0B)
 val ExpiredRed = Color(0xFFC62828)
-val SoonOrange = Color(0xFFE65100)
+val SoonOrange = Color(0xFFBF360C) // white chip text stays >= 4.5:1
 
 private val LightColors = lightColorScheme(
     primary = LeafGreen, onPrimary = Color.White,

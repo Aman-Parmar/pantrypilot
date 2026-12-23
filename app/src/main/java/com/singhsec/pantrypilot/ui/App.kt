@@ -11,6 +11,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import android.os.Build
+import com.singhsec.pantrypilot.domain.useStep
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -54,7 +57,7 @@ fun PantryLedgerApp(vm: PantryViewModel = viewModel()) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
 
-    var tab by remember { mutableStateOf(Tab.HOME) }
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var route by remember { mutableStateOf<Route>(Route.Tabs) }
 
     LaunchedEffect(message) {
@@ -65,31 +68,59 @@ fun PantryLedgerApp(vm: PantryViewModel = viewModel()) {
     }
 
     val notificationLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()) { }
+        ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) vm.showMessage(
+            "Notifications are off, so expiry reminders cannot show. " +
+            "You can allow them in Android Settings > Apps > PantryLedger.")
+    }
+    fun requestNotifications() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
-    var pendingExport by remember { mutableStateOf<Pair<String, Boolean>?>(null) } // content, isJson
+    // Only the export kind is kept (saveable across process death while the
+    // file picker is open); content is generated fresh at write time.
+    var pendingExportJson by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("*/*")) { uri: Uri? ->
-        val pending = pendingExport
-        if (uri != null && pending != null) {
+        val isJson = pendingExportJson
+        if (uri != null && isJson != null) {
             scope.launch {
                 try {
-                    context.contentResolver.openOutputStream(uri)?.use { it.write(pending.first.toByteArray()) }
+                    val content = if (isJson) vm.exportJsonString() else vm.exportCsvString()
+                    context.contentResolver.openOutputStream(uri)?.use {
+                        it.write(content.toByteArray(Charsets.UTF_8))
+                    } ?: throw IllegalStateException("could not open that file")
                     vm.showMessage("Exported. Keep that file somewhere safe — it is your backup.")
                 } catch (e: Exception) {
                     vm.showMessage("Export failed: ${e.message}")
                 }
             }
         }
-        pendingExport = null
+        pendingExportJson = null
     }
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             scope.launch {
                 try {
-                    val text = context.contentResolver.openInputStream(uri)
-                        ?.bufferedReader()?.readText() ?: ""
+                    val text = context.contentResolver.openInputStream(uri)?.use { input ->
+                        // Cap import size so a huge/hostile file cannot OOM the app.
+                        val limit = 10_000_000
+                        val buffer = ByteArray(64 * 1024)
+                        val out = java.io.ByteArrayOutputStream()
+                        var total = 0
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            total += read
+                            if (total > limit) throw IllegalArgumentException(
+                                "that file is too large to import (over 10 MB)")
+                            out.write(buffer, 0, read)
+                        }
+                        out.toString(Charsets.UTF_8.name())
+                    } ?: ""
                     vm.importData(text, isJson = text.trimStart().startsWith("{"))
                 } catch (e: Exception) {
                     vm.showMessage("Import failed: ${e.message}")
@@ -102,8 +133,8 @@ fun PantryLedgerApp(vm: PantryViewModel = viewModel()) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (!settings.onboarded) {
                 OnboardingScreen(
-                    onStarter = { vm.seedStarterPantry() },
-                    onEmpty = { vm.completeOnboarding() })
+                    onStarter = { vm.seedStarterPantry(); requestNotifications() },
+                    onEmpty = { vm.completeOnboarding(); requestNotifications() })
                 return@Surface
             }
             BackHandler(enabled = route != Route.Tabs) { route = Route.Tabs }
@@ -150,7 +181,9 @@ fun PantryLedgerApp(vm: PantryViewModel = viewModel()) {
                             onBack = { route = Route.Tabs })
                         Route.Scan -> BarcodeScanScreen(
                             onScanned = { code ->
+                                // Restock scan: known item opens with one more unit.
                                 val known = pantry.firstOrNull { it.barcode == code }
+                                    ?.let { it.copy(quantity = it.quantity + useStep(it.unit)) }
                                 route = Route.EditItem(known, barcode = code)
                             },
                             onBack = { route = Route.Tabs })
@@ -192,24 +225,18 @@ fun PantryLedgerApp(vm: PantryViewModel = viewModel()) {
                                 onReminders = { vm.setReminders(it) },
                                 onReminderDays = { vm.setReminderDays(it) },
                                 onExportJson = {
-                                    scope.launch {
-                                        pendingExport = vm.exportJsonString() to true
-                                        exportLauncher.launch("pantryledger-backup.json")
-                                    }
+                                    pendingExportJson = true
+                                    exportLauncher.launch("pantryledger-backup.json")
                                 },
                                 onExportCsv = {
-                                    scope.launch {
-                                        pendingExport = vm.exportCsvString() to false
-                                        exportLauncher.launch("pantryledger-pantry.csv")
-                                    }
+                                    pendingExportJson = false
+                                    exportLauncher.launch("pantryledger-pantry.csv")
                                 },
                                 onImport = { importLauncher.launch(arrayOf("application/json", "text/csv", "text/plain", "*/*")) },
                                 onWaste = { route = Route.Waste },
                                 onPriceCalc = { route = Route.PriceCalc },
                                 onPaywall = { route = Route.Paywall },
-                                onRequestNotifications = {
-                                    notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                })
+                                onRequestNotifications = { requestNotifications() })
                         }
                     }
                 }

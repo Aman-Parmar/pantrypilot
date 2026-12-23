@@ -66,7 +66,7 @@ class ScreenshotTest {
 
     @Test fun lists() = shot("04-shopping-list", Tab.LISTS) {
         ListsScreen(DemoData.lists, selectedId = 1, items = DemoData.listItems, isPro = true,
-            onSelect = {}, onCreateList = { _, _ -> }, onDeleteList = {}, onAddItem = {},
+            onSelect = {}, onCreateList = { _, _ -> true }, onDeleteList = {}, onAddItem = {},
             onToggle = {}, onDeleteItem = {}, onClearChecked = {}, onAutoList = {},
             onApplyTemplate = {}, onPriceCalc = {})
     }
@@ -86,7 +86,7 @@ class ScreenshotTest {
 
     @Test fun addItem() = shot("08-add-item") {
         ItemEditorScreen(initial = null, scannedBarcode = "012345678905",
-            onSave = {}, onDelete = {}, onFinish = { _, _ -> }, onBack = {})
+            onSave = { true }, onDelete = {}, onFinish = { _, _ -> }, onBack = {})
     }
 
     @Test fun priceCalc() = shot("09-price-compare") { PriceCalcScreen() }

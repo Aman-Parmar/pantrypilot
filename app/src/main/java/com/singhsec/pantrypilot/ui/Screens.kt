@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,13 +53,15 @@ fun PantryRow(item: PantryItem, onClick: () -> Unit, onUseOne: () -> Unit) {
                 Text("${formatQty(item.quantity)} ${item.unit} · ${item.location} · ${item.category}",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (item.lowThreshold > 0 && item.quantity <= item.lowThreshold) {
-                    Text("Low stock", style = MaterialTheme.typography.labelMedium, color = SoonOrange)
+                    Text("Low stock", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error)
                 }
                 Spacer(Modifier.height(6.dp))
                 ExpiryChip(item)
             }
             IconButton(onClick = onUseOne) {
-                Icon(Icons.Filled.RemoveCircleOutline, contentDescription = "Use one ${item.name}")
+                Icon(Icons.Filled.RemoveCircleOutline,
+                    contentDescription = "Use ${formatQty(useStep(item.unit))} ${item.unit} of ${item.name}")
             }
         }
     }
@@ -70,7 +73,7 @@ fun HomeScreen(pantry: List<PantryItem>, openListCount: Int, isPro: Boolean,
                onAutoList: () -> Unit, onGoLists: () -> Unit, onGoPantry: () -> Unit) {
     val useFirst = pantry.filter { it.expiryEpochDay != null }.sortedBy { it.expiryEpochDay }.take(6)
     val expiringSoon = pantry.count {
-        val d = daysUntil(it.expiryEpochDay); d != null && d <= 3
+        val d = daysUntil(it.expiryEpochDay); d != null && d in 0..3
     }
     val low = pantry.count { it.lowThreshold > 0 && it.quantity <= it.lowThreshold }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
@@ -92,7 +95,7 @@ fun HomeScreen(pantry: List<PantryItem>, openListCount: Int, isPro: Boolean,
                 Button(onClick = onAutoList, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.AutoAwesome, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (isPro) "Auto-build list" else "Auto-build list (Pro)")
+                    Text(if (isPro) "Auto-build list" else "Auto-build (Pro)")
                 }
                 OutlinedButton(onClick = onGoLists, modifier = Modifier.weight(1f)) { Text("Shopping list") }
             }
@@ -133,8 +136,8 @@ fun EmptyCard(title: String, body: String, onAction: (() -> Unit)? = null, actio
 fun PantryScreen(pantry: List<PantryItem>, isPro: Boolean,
                  onItem: (PantryItem) -> Unit, onUseOne: (PantryItem) -> Unit,
                  onAdd: () -> Unit, onScan: () -> Unit) {
-    var query by remember { mutableStateOf("") }
-    var location by remember { mutableStateOf("All") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var location by rememberSaveable { mutableStateOf("All") }
     val locations = listOf("All") + LOCATIONS + pantry.map { it.location }.distinct().filter { it !in LOCATIONS }
     val filtered = pantry.filter {
         (location == "All" || it.location == location) &&
@@ -179,13 +182,14 @@ fun PantryScreen(pantry: List<PantryItem>, isPro: Boolean,
 
 @Composable
 fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListItem>, isPro: Boolean,
-                onSelect: (Long) -> Unit, onCreateList: (String, Boolean) -> Unit,
+                onSelect: (Long) -> Unit, onCreateList: (String, Boolean) -> Boolean,
                 onDeleteList: (ShoppingList) -> Unit, onAddItem: (String) -> Unit,
                 onToggle: (ListItem) -> Unit, onDeleteItem: (ListItem) -> Unit,
                 onClearChecked: () -> Unit, onAutoList: () -> Unit,
                 onApplyTemplate: (ShoppingList) -> Unit, onPriceCalc: () -> Unit) {
-    var newItem by remember { mutableStateOf("") }
-    var showNewList by remember { mutableStateOf(false) }
+    var newItem by rememberSaveable { mutableStateOf("") }
+    var showNewList by rememberSaveable { mutableStateOf(false) }
+    var confirmDeleteList by rememberSaveable { mutableStateOf(false) }
     val realLists = lists.filter { !it.isTemplate }
     val templates = lists.filter { it.isTemplate }
     val current = lists.firstOrNull { it.id == selectedId } ?: realLists.firstOrNull()
@@ -221,7 +225,8 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
         if (templates.isNotEmpty()) {
             item {
                 Text("Templates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     templates.forEach { t ->
                         AssistChip(onClick = { onApplyTemplate(t) }, label = { Text("Use ${t.name}") })
                         AssistChip(onClick = { onSelect(t.id) }, label = { Text("Edit ${t.name}") })
@@ -268,17 +273,30 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = onClearChecked, modifier = Modifier.weight(1f)) { Text("Clear checked") }
-                if (current != null && realLists.size > 1) {
-                    OutlinedButton(onClick = { onDeleteList(current) }) { Text("Delete list") }
+                if (current != null && (current.isTemplate || realLists.size > 1)) {
+                    OutlinedButton(onClick = { confirmDeleteList = true }) {
+                        Text(if (current.isTemplate) "Delete template" else "Delete list")
+                    }
                 }
             }
             if (!isPro) Text("Free plan: 1 list. Pro adds unlimited lists, templates and auto-list.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+    if (confirmDeleteList && current != null) {
+        AlertDialog(onDismissRequest = { confirmDeleteList = false },
+            title = { Text("Delete ${current.name}?") },
+            text = { Text("The list and its items will be removed. This cannot be undone.") },
+            confirmButton = {
+                Button(onClick = { onDeleteList(current); confirmDeleteList = false }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteList = false }) { Text("Cancel") }
+            })
+    }
     if (showNewList) {
-        var name by remember { mutableStateOf("") }
-        var asTemplate by remember { mutableStateOf(false) }
+        var name by rememberSaveable { mutableStateOf("") }
+        var asTemplate by rememberSaveable { mutableStateOf(false) }
         AlertDialog(onDismissRequest = { showNewList = false },
             title = { Text("New list") },
             text = {
@@ -290,7 +308,10 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
                     }
                 }
             },
-            confirmButton = { Button(onClick = { onCreateList(name, asTemplate); showNewList = false }) { Text("Create") } },
+            confirmButton = { Button(onClick = {
+                // Stay open if the free limit blocks creation, input intact.
+                if (onCreateList(name, asTemplate)) showNewList = false
+            }) { Text("Create") } },
             dismissButton = { TextButton(onClick = { showNewList = false }) { Text("Cancel") } })
     }
 }
