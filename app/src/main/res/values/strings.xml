@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PantryLedger</string>
+    <string name="widget_label">Expiring soon</string>
+    <string name="tile_label">Use first</string>
+</resources>
