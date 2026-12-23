@@ -88,8 +88,7 @@ fun HomeScreen(pantry: List<PantryItem>, openListCount: Int, isPro: Boolean,
         item { ScanHero(onClick = onScan) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RipeButton("Auto-build",
-                    onAutoList, Modifier.weight(1f), Icons.Filled.AutoAwesome)
+                RipeButton("Auto-build", onAutoList, Modifier.weight(1f))
                 QuietButton("The list", onGoLists, Modifier.weight(1f),
                     Icons.Filled.ShoppingBasket)
             }
@@ -248,18 +247,11 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
                         onClick = { onSelect(list.id) })
                 }
                 MarketChip("+ List", selected = false, onClick = { showNewList = true })
-            }
-            if (templates.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    Eyebrow("Templates", p.amber)
-                    templates.forEach { t ->
-                        MarketChip("Use ${t.name}", selected = false,
-                            onClick = { onApplyTemplate(t) })
-                        MarketChip("Edit ${t.name}", selected = current?.id == t.id,
-                            onClick = { onSelect(t.id) })
-                    }
+                templates.forEach { t ->
+                    MarketChip("Use ${t.name}", selected = false,
+                        onClick = { onApplyTemplate(t) })
+                    MarketChip("Edit ${t.name}", selected = current?.id == t.id,
+                        onClick = { onSelect(t.id) })
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

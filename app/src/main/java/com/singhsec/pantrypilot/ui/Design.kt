@@ -657,9 +657,9 @@ fun SweepText(text: String, checked: Boolean, color: Color) {
 /** Custom Canvas illustration: stocked shelves with jars and a plant. */
 @Composable
 fun ShelfIllustration(modifier: Modifier = Modifier, sparse: Boolean = false,
-                      onDark: Boolean = false) {
+                      onDark: Boolean = false, heightDp: Int = 170) {
     val p = market()
-    Canvas(modifier.fillMaxWidth().height(170.dp)) {
+    Canvas(modifier.fillMaxWidth().height(heightDp.dp)) {
         val w = size.width; val h = size.height
         fun jar(x: Float, shelfY: Float, jw: Float, jh: Float, color: Color) {
             drawRoundRect(color.copy(alpha = if (onDark) 0.55f else 0.42f),

@@ -596,13 +596,13 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
 fun OnboardingScreen(onStarter: () -> Unit, onEmpty: () -> Unit) {
     val p = market()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-        .padding(horizontal = 24.dp, vertical = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        .padding(horizontal = 24.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Eyebrow("PantryLedger · the fresh shelf")
         Text("Know what\nyou have.", style = MaterialTheme.typography.displayLarge, color = p.ink)
         Text("Use it before it goes off. Buy only what you need.",
             style = MaterialTheme.typography.headlineSmall, color = p.leaf)
-        ShelfIllustration()
+        ShelfIllustration(heightDp = 112)
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             listOf(
                 "01" to ("Expiry-first shelf" to
@@ -614,7 +614,7 @@ fun OnboardingScreen(onStarter: () -> Unit, onEmpty: () -> Unit) {
             ).forEach { (number, pair) ->
                 val (title, body) = pair
                 LedgerRule()
-                Row(Modifier.padding(vertical = 14.dp),
+                Row(Modifier.padding(vertical = 9.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(number, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
                         fontSize = 22.sp, color = p.ripe)

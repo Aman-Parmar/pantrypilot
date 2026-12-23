@@ -100,7 +100,7 @@ def main():
 
     # Feature graphic: headline + shelf UI crop, center-safe.
     fg = Image.new("RGB", (1024, 500), LEAF)
-    ui = load("02-home-use-first.png").crop((0, 430, 1080, 1690))
+    ui = load("02-home-use-first.png").crop((0, 430, 1080, 1600))
     ui = ui.resize((354, 413))
     fg.paste(ui, (620, 44))
     d = ImageDraw.Draw(fg)
