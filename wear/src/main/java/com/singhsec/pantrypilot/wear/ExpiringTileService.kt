@@ -1,16 +1,17 @@
 package com.singhsec.pantrypilot.wear
 
 import androidx.wear.protolayout.ActionBuilders
+import androidx.wear.protolayout.ColorBuilders.argb
+import androidx.wear.protolayout.DimensionBuilders.dp
+import androidx.wear.protolayout.DimensionBuilders.expand
+import androidx.wear.protolayout.DimensionBuilders.sp
+import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.ResourceBuilders
-import androidx.wear.protolayout.material.CompactChip
-import androidx.wear.protolayout.material.Text
-import androidx.wear.protolayout.material.Typography
-import androidx.wear.protolayout.material.layouts.PrimaryLayout
+import androidx.wear.protolayout.TimelineBuilders
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
-import androidx.wear.tiles.TimelineBuilders
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
@@ -32,14 +33,35 @@ class ExpiringTileService : TileService() {
                     .build())
                 .build())
             .build()
-        val layout = PrimaryLayout.Builder(request.deviceConfiguration)
-            .setPrimaryLabelTextContent(
-                Text.Builder(this, "Use first").setTypography(Typography.TYPOGRAPHY_TITLE3).build())
-            .setContent(Text.Builder(this, body).setTypography(Typography.TYPOGRAPHY_BODY2).build())
-            .setPrimaryChipContent(
-                CompactChip.Builder(this, "$openCount on list", clickable, request.deviceConfiguration)
+
+        fun text(value: String, size: Float, color: Int, bold: Boolean = false) =
+            LayoutElementBuilders.Text.Builder()
+                .setText(value)
+                .setMaxLines(4)
+                .setFontStyle(LayoutElementBuilders.FontStyle.Builder()
+                    .setSize(sp(size))
+                    .setColor(argb(color))
+                    .setWeight(if (bold) LayoutElementBuilders.FONT_WEIGHT_BOLD
+                               else LayoutElementBuilders.FONT_WEIGHT_NORMAL)
                     .build())
+                .build()
+
+        val layout = LayoutElementBuilders.Column.Builder()
+            .setWidth(expand())
+            .setHeight(expand())
+            .setModifiers(ModifiersBuilders.Modifiers.Builder()
+                .setClickable(clickable)
+                .setPadding(ModifiersBuilders.Padding.Builder()
+                    .setStart(dp(24f)).setEnd(dp(24f)).setTop(dp(36f)).setBottom(dp(24f))
+                    .build())
+                .build())
+            .addContent(text("Use first", 20f, 0xFF7BD79B.toInt(), bold = true))
+            .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(8f)).build())
+            .addContent(text(body, 15f, 0xFFFFFFFF.toInt()))
+            .addContent(LayoutElementBuilders.Spacer.Builder().setHeight(dp(10f)).build())
+            .addContent(text("$openCount on shopping list", 14f, 0xFFFFD54F.toInt()))
             .build()
+
         val tile = TileBuilders.Tile.Builder()
             .setResourcesVersion("1")
             .setFreshnessIntervalMillis(60 * 60 * 1000)
