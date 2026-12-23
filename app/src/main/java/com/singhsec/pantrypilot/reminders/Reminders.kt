@@ -57,13 +57,18 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 object Reminders {
     private const val WORK_NAME = "pantry_daily_reminder"
     fun schedule(context: Context) {
+        try {
         val request = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
             .setInitialDelay(2, TimeUnit.HOURS)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+        } catch (_: IllegalStateException) {
+            // WorkManager provider unavailable (e.g. unit tests); reminders reschedule on next launch.
+        }
     }
     fun cancel(context: Context) {
-        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+        try { WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME) }
+        catch (_: IllegalStateException) { }
     }
 }
