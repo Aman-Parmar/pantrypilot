@@ -717,9 +717,9 @@ fun ShelfIllustration(modifier: Modifier = Modifier, sparse: Boolean = false,
             jar(w * 0.68f, shelf1, w * 0.10f, h * 0.30f, categoryColor("Drinks", p))
             jar(w * 0.82f, shelf1, w * 0.08f, h * 0.22f, categoryColor("Bakery", p))
             jar(w * 0.16f, shelf2, w * 0.13f, h * 0.28f, categoryColor("Pantry staples", p))
-            jar(w * 0.36f, shelf2, w * 0.09f, h * 0.24f, p.clay)
-            jar(w * 0.58f, shelf2, w * 0.12f, h * 0.32f, p.sprout)
-            jar(w * 0.76f, shelf2, w * 0.10f, h * 0.26f, p.ripe)
+            jar(w * 0.36f, shelf2, w * 0.09f, h * 0.24f, if (onDark) Color(0xFFFF9270) else p.clay)
+            jar(w * 0.58f, shelf2, w * 0.12f, h * 0.32f, if (onDark) Color(0xFF8FD694) else p.sprout)
+            jar(w * 0.76f, shelf2, w * 0.10f, h * 0.26f, if (onDark) Color(0xFFFF9E4F) else p.ripe)
         }
         plank(shelf1)
         plank(shelf2)
