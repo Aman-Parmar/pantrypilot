@@ -73,8 +73,9 @@ def main():
     bbox = gray.getbbox()
     side = max(bbox[2] - bbox[0], bbox[3] - bbox[1])
     cx, cy = (bbox[0] + bbox[2]) // 2, (bbox[1] + bbox[3]) // 2
-    crop = watch.crop((cx - side // 2, cy - side // 2,
-                       cx - side // 2 + side, cy - side // 2 + side))
+    pad = side // 16
+    crop = watch.crop((cx - side // 2 - pad, cy - side // 2 - pad,
+                       cx - side // 2 + side + pad, cy - side // 2 + side + pad))
     if side < 384:
         crop = crop.resize((384, 384), Image.LANCZOS)
     crop.save(os.path.join(wear_dir, "01-watch-list.png"))
