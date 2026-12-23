@@ -16,9 +16,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - name: Install SDK platforms
-        run: sdkmanager "platforms;android-36" "platforms;android-35" "build-tools;36.0.0"
+      - name: Install SDK platforms (runner-preinstalled SDK; setup-android v3 is broken with cmdline-tools 16)
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "platforms;android-35" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests (incl. Roborazzi screenshots)
         run: ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest --stacktrace
