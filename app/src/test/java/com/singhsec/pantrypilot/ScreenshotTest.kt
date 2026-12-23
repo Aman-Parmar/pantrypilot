@@ -16,7 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
@@ -129,34 +128,34 @@ class ScreenshotTest {
             Masthead(eyebrow = "Barcode · on-device · free", title = "Scan to stock",
                 standfirst = "On-device. Nothing is uploaded.")
             Box(Modifier.fillMaxWidth().weight(1f)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
-                .background(Brush.verticalGradient(
-                    listOf(Color(0xFF2E5B3E), Color(0xFF12291A))))) {
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                .background(Color(0xFF0E1F14))) {
                 // Product label with barcode, centred in the frame.
                 Column(Modifier.align(Alignment.Center).width(210.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                    .background(Color(0xFFFFF6E8)).padding(18.dp),
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .background(Color(0xFFFFF8EE)).padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Greek yogurt", fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleLarge, color = Color(0xFF1C2A1E))
+                        style = MaterialTheme.typography.titleLarge, color = Color(0xFF1E2B1F))
                     Canvas(Modifier.fillMaxWidth().height(84.dp)) {
                         val widths = listOf(4f,2f,6f,2f,3f,7f,2f,4f,2f,6f,3f,2f,5f,2f,4f,7f,2f,3f)
                         var x = 6f
                         widths.forEachIndexed { i, wdt ->
-                            if (i % 2 == 0) drawRect(Color(0xFF1C2A1E),
+                            if (i % 2 == 0) drawRect(Color(0xFF1E2B1F),
                                 Offset(x, 0f), Size(wdt * 2.4f, size.height))
                             x += wdt * 2.4f + 5f
                         }
                     }
-                    Text("0 12345 67890 5", style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF1C2A1E))
+                    Text("0 12345 67890 5", fontFamily = PlexMono,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF1E2B1F))
                 }
                 ScanFrameOverlay(Modifier.fillMaxSize())
                 Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                     .background(p.ripe).padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    Text("Found · Greek yogurt", color = Color.White,
+                    Text("Found · Greek yogurt", color = Color(0xFFFFF8EE),
                         fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 }
             }
@@ -171,18 +170,18 @@ class ScreenshotTest {
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Masthead(eyebrow = "Widget · watch", title = "At the store")
             Column(Modifier.fillMaxWidth()
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
                 .background(p.leafDeep).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("USE FIRST", color = Color(0xFFFFC46B), fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                Text("USE FIRST", color = Color(0xFFFFC46B), fontFamily = PlexMono,
+                    fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.9.sp)
                 listOf("Chicken breast · today" to Color(0xFFFF9E4F),
                     "Greek yogurt · tomorrow" to Color(0xFFFFC46B),
-                    "Spinach · 2 days" to Color(0xFF8FD694)).forEach { (line, dot) ->
+                    "Spinach · 2 days" to Color(0xFF9BD18B)).forEach { (line, dot) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
                         Spacer(Modifier.width(10.dp))
-                        Text(line, color = Color(0xFFFFF6E8),
+                        Text(line, color = Color(0xFFFFF8EE),
                             style = MaterialTheme.typography.titleMedium)
                     }
                 }
@@ -191,18 +190,18 @@ class ScreenshotTest {
             }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(Modifier.size(238.dp).clip(CircleShape)
-                    .background(Color(0xFF0A2013))
+                    .background(Color(0xFF0E1F14))
                     .border(3.dp, p.line, CircleShape)
                     .padding(horizontal = 38.dp, vertical = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("The list", color = Color(0xFFFFF6E8), fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium)
+                    Text("The list", color = Color(0xFFFFF8EE), fontFamily = NewsreaderHeadline,
+                        fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleLarge)
                     DemoData.listItems.take(4).forEach { item ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(if (item.checked) Icons.Filled.CheckCircle
                                 else Icons.Filled.RadioButtonUnchecked,
                                 contentDescription = null,
-                                tint = if (item.checked) Color(0xFF8FD694) else Color(0xFFB9C6AC))
+                                tint = if (item.checked) Color(0xFF9BD18B) else Color(0xFFB9C6AC))
                             Spacer(Modifier.width(9.dp))
                             Text(item.name, color = Color.White, maxLines = 1,
                                 textDecoration = if (item.checked)
@@ -243,18 +242,18 @@ class ScreenshotTest {
         composeRule.setContent {
             Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
                 Column(
-                    Modifier.size(340.dp).clip(CircleShape).background(Color(0xFF0A2013)).padding(horizontal = 52.dp, vertical = 44.dp),
+                    Modifier.size(340.dp).clip(CircleShape).background(Color(0xFF0E1F14)).padding(horizontal = 52.dp, vertical = 44.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("The list", color = Color(0xFFFFF6E8), fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium)
+                    Text("The list", color = Color(0xFFFFF8EE), fontFamily = NewsreaderHeadline,
+                        fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleLarge)
                     Text("5 TO GET · USE FIRST", color = Color(0xFFFF9E4F),
                         style = MaterialTheme.typography.bodyMedium)
                     DemoData.listItems.take(4).forEach { item ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(if (item.checked) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
                                 contentDescription = null,
-                                tint = if (item.checked) Color(0xFF8FD694) else Color(0xFFB9C6AC))
+                                tint = if (item.checked) Color(0xFF9BD18B) else Color(0xFFB9C6AC))
                             Spacer(Modifier.width(10.dp))
                             Text(item.name, color = Color.White,
                                 textDecoration = if (item.checked) TextDecoration.LineThrough else null,

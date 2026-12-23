@@ -8,15 +8,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.singhsec.pantrypilot.R
 
 /**
  * PantryLedger design language — "the fresh market shelf".
- * Deep leaf green + warm cream + ripe orange. Serif display type (market
- * signage), humanist sans body, monospace ledger numerals. Expiry urgency is
+ * Deep leaf green + warm cream + ripe orange. Newsreader display, IBM Plex Sans body, IBM Plex Mono ledger numerals. Expiry urgency is
  * a consistent color language: sprout = fresh, amber = soon, ripe orange =
  * today, clay = expired (warm, never alarm-red panic).
  */
@@ -41,40 +44,40 @@ data class MarketPalette(
 
 val LightMarket = MarketPalette(
     dark = false,
-    cream = Color(0xFFFFF6E8),
+    cream = Color(0xFFFFF8EE),
     paper = Color(0xFFFFFDF7),
-    paperAlt = Color(0xFFF6EAD2),
-    ink = Color(0xFF1D2B1E),
-    inkSoft = Color(0xFF5D6C59),
+    paperAlt = Color(0xFFF3E8D2),
+    ink = Color(0xFF1E2B1F),
+    inkSoft = Color(0xFF5C6B5A),
     leaf = Color(0xFF14532D),
-    leafDeep = Color(0xFF0B3D22),
-    leafButton = Color(0xFF17663C),
-    onLeafButton = Color(0xFFFFF6E8),
-    sprout = Color(0xFF4C9455),
-    ripe = Color(0xFFDE6412),
+    leafDeep = Color(0xFF14532D),
+    leafButton = Color(0xFF14532D),
+    onLeafButton = Color(0xFFFFF8EE),
+    sprout = Color(0xFF2F6B35),
+    ripe = Color(0xFFB94A00),
     onRipe = Color(0xFFFFF8EE),
-    amber = Color(0xFFC9820A),
-    clay = Color(0xFFB4482A),
-    line = Color(0xFFE8DCC2),
+    amber = Color(0xFF8A5A00),
+    clay = Color(0xFFA63A22),
+    line = Color(0xFFE3D5B8),
 )
 
 val DarkMarket = MarketPalette(
     dark = true,
-    cream = Color(0xFF0A2013),       // deep green-black, never grey
-    paper = Color(0xFF122B1B),
-    paperAlt = Color(0xFF0E2416),
-    ink = Color(0xFFF2E9D3),
+    cream = Color(0xFF0E1F14),       // deep green-black, never grey
+    paper = Color(0xFF142A1B),
+    paperAlt = Color(0xFF102417),
+    ink = Color(0xFFF3EEDF),
     inkSoft = Color(0xFFB9C6AC),
-    leaf = Color(0xFF8FD694),
-    leafDeep = Color(0xFF0E3520),
+    leaf = Color(0xFF9BD18B),
+    leafDeep = Color(0xFF14532D),
     leafButton = Color(0xFF2E7D4F),
     onLeafButton = Color(0xFFF6EFDB),
-    sprout = Color(0xFF8FD694),
+    sprout = Color(0xFF9BD18B),
     ripe = Color(0xFFFF9E4F),
     onRipe = Color(0xFF3A1E05),
     amber = Color(0xFFFFC46B),
     clay = Color(0xFFFF9270),
-    line = Color(0xFF274A34),
+    line = Color(0xFF2A4A34),
 )
 
 val LocalMarket = staticCompositionLocalOf { LightMarket }
@@ -83,11 +86,11 @@ val LocalMarket = staticCompositionLocalOf { LightMarket }
 fun market(): MarketPalette = LocalMarket.current
 
 // Legacy names kept for callers outside the UI package.
-val LeafGreen = Color(0xFF17663C)
-val DeepGreen = Color(0xFF0B3D22)
-val Amber = Color(0xFFC9820A)
-val ExpiredRed = Color(0xFFB4482A)
-val SoonOrange = Color(0xFFDE6412)
+val LeafGreen = Color(0xFF14532D)
+val DeepGreen = Color(0xFF14532D)
+val Amber = Color(0xFF8A5A00)
+val ExpiredRed = Color(0xFFA63A22)
+val SoonOrange = Color(0xFFB94A00)
 
 private fun scheme(p: MarketPalette): ColorScheme =
     if (!p.dark) lightColorScheme(
@@ -124,34 +127,61 @@ private fun scheme(p: MarketPalette): ColorScheme =
         errorContainer = Color(0xFF5C2A18), onErrorContainer = Color(0xFFF9DED2),
     )
 
-private val Serif = FontFamily.Serif
-private val Sans = FontFamily.SansSerif
+@OptIn(ExperimentalTextApi::class)
+private fun newsreader(weight: FontWeight, opsz: Float) = Font(
+    R.font.newsreader_var, weight,
+    variationSettings = FontVariation.Settings(
+        FontVariation.weight(weight.weight),
+        FontVariation.Setting("opsz", opsz),
+    ),
+)
 
-/** Serif market-signage display, sans body. Numerals opt into Monospace per-component. */
+val NewsreaderDisplay = FontFamily(
+    newsreader(FontWeight.SemiBold, 40f),
+    newsreader(FontWeight.Bold, 40f),
+)
+val NewsreaderHeadline = FontFamily(
+    newsreader(FontWeight.SemiBold, 24f),
+    newsreader(FontWeight.Bold, 24f),
+)
+val PlexSans = FontFamily(
+    Font(R.font.ibm_plex_sans_regular, FontWeight.Normal),
+    Font(R.font.ibm_plex_sans_medium, FontWeight.Medium),
+    Font(R.font.ibm_plex_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.ibm_plex_sans_semibold, FontWeight.Bold),
+)
+val PlexMono = FontFamily(
+    Font(R.font.ibm_plex_mono_regular, FontWeight.Normal),
+    Font(R.font.ibm_plex_mono_medium, FontWeight.Medium),
+    Font(R.font.ibm_plex_mono_medium, FontWeight.SemiBold),
+    Font(R.font.ibm_plex_mono_medium, FontWeight.Bold),
+)
+
+/** Newsreader display, Plex Sans text, Plex Mono ledger labels/numerals. */
 private val MarketTypography = Typography(
-    displayLarge = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 46.sp, letterSpacing = (-0.5).sp),
-    displayMedium = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 38.sp, letterSpacing = (-0.4).sp),
-    displaySmall = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 33.sp, letterSpacing = (-0.3).sp),
-    headlineLarge = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 31.sp, letterSpacing = (-0.2).sp),
-    headlineMedium = TextStyle(fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 27.sp),
-    headlineSmall = TextStyle(fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 24.sp),
-    titleLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 24.sp),
-    titleMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 21.sp),
-    titleSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp),
-    bodyLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 23.sp),
-    bodyMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 14.5.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 12.5.sp, lineHeight = 17.sp),
-    labelLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.2.sp),
-    labelMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.4.sp),
-    labelSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, lineHeight = 14.sp, letterSpacing = 0.8.sp),
+    displayLarge = TextStyle(fontFamily = NewsreaderDisplay, fontWeight = FontWeight.SemiBold, fontSize = 40.sp, lineHeight = 42.sp, letterSpacing = (-0.6).sp, fontFeatureSettings = "tnum"),
+    displayMedium = TextStyle(fontFamily = NewsreaderDisplay, fontWeight = FontWeight.SemiBold, fontSize = 36.sp, lineHeight = 38.sp, letterSpacing = (-0.5).sp, fontFeatureSettings = "tnum"),
+    displaySmall = TextStyle(fontFamily = NewsreaderDisplay, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, lineHeight = 34.sp, letterSpacing = (-0.5).sp, fontFeatureSettings = "tnum"),
+    headlineLarge = TextStyle(fontFamily = NewsreaderHeadline, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = (-0.3).sp),
+    headlineMedium = TextStyle(fontFamily = NewsreaderHeadline, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 28.sp, letterSpacing = (-0.2).sp),
+    headlineSmall = TextStyle(fontFamily = NewsreaderHeadline, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 24.sp),
+    titleLarge = TextStyle(fontFamily = PlexSans, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 23.sp),
+    titleMedium = TextStyle(fontFamily = PlexSans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 20.sp),
+    titleSmall = TextStyle(fontFamily = PlexSans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp),
+    bodyLarge = TextStyle(fontFamily = PlexSans, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp),
+    bodyMedium = TextStyle(fontFamily = PlexSans, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp),
+    bodySmall = TextStyle(fontFamily = PlexSans, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
+    labelLarge = TextStyle(fontFamily = PlexSans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp),
+    labelMedium = TextStyle(fontFamily = PlexMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.5.sp, fontFeatureSettings = "tnum"),
+    labelSmall = TextStyle(fontFamily = PlexMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.9.sp, fontFeatureSettings = "tnum"),
 )
 
 private val MarketShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(20.dp),
 )
 
 @Composable

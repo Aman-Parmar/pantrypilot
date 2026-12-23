@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -75,49 +78,39 @@ fun WearApp() {
         onDispose { Wearable.getDataClient(context).removeListener(listener) }
     }
 
-    // Fresh market shelf, watch edition: deep green-black, cream, sprout + ripe.
     val marketColors = Colors(
-        primary = Color(0xFF8FD694), primaryVariant = Color(0xFF2E7D4F),
-        secondary = Color(0xFFFF9E4F), secondaryVariant = Color(0xFFDE6412),
-        background = Color(0xFF0A2013), surface = Color(0xFF122B1B),
+        primary = Color(0xFF9BD18B), primaryVariant = Color(0xFF2E7D4F),
+        secondary = Color(0xFFFF9E4F), secondaryVariant = Color(0xFFB94A00),
+        background = Color(0xFF0E1F14), surface = Color(0xFF142A1B),
         error = Color(0xFFFF9270),
-        onPrimary = Color(0xFF0A2E18), onSecondary = Color(0xFF3A1E05),
-        onBackground = Color(0xFFF2E9D3), onSurface = Color(0xFFF2E9D3),
+        onPrimary = Color(0xFF0E1F14), onSecondary = Color(0xFF3A1E05),
+        onBackground = Color(0xFFF3EEDF), onSurface = Color(0xFFF3EEDF),
         onSurfaceVariant = Color(0xFFB9C6AC), onError = Color(0xFF3A1408),
     )
-    MaterialTheme(colors = marketColors,
-        typography = Typography(
-            title1 = Typography().title1.copy(fontFamily = FontFamily.Serif),
-            title2 = Typography().title2.copy(fontFamily = FontFamily.Serif),
-            title3 = Typography().title3.copy(fontFamily = FontFamily.Serif),
-        )) {
+    MaterialTheme(colors = marketColors, typography = wearTypography()) {
         Scaffold(timeText = { TimeText() }, vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) }) {
             ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    Column {
-                        Text("PANTRYLEDGER", style = MaterialTheme.typography.caption3,
-                            color = MaterialTheme.colors.secondary, fontWeight = FontWeight.Bold)
-                        Text(if (showExpiring) "Use first" else "The list",
-                            style = MaterialTheme.typography.title2, fontWeight = FontWeight.Bold)
-                    }
+                    Text(if (showExpiring) "Use first" else "The list",
+                        style = MaterialTheme.typography.title2)
                 }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Chip(onClick = { showExpiring = false },
                             label = { Text("List (${items.count { !it.checked }})") },
                             colors = ChipDefaults.chipColors(
-                                backgroundColor = if (!showExpiring) Color(0xFF2E7D4F)
+                                backgroundColor = if (!showExpiring) Color(0xFF14532D)
                                     else MaterialTheme.colors.surface,
-                                contentColor = if (!showExpiring) Color(0xFFF6EFDB)
+                                contentColor = if (!showExpiring) Color(0xFFFFF8EE)
                                     else MaterialTheme.colors.onSurface))
                         Chip(onClick = { showExpiring = true },
                             label = { Text("Use first") },
                             colors = ChipDefaults.chipColors(
-                                backgroundColor = if (showExpiring) Color(0xFF2E7D4F)
+                                backgroundColor = if (showExpiring) Color(0xFF14532D)
                                     else MaterialTheme.colors.surface,
-                                contentColor = if (showExpiring) Color(0xFFF6EFDB)
+                                contentColor = if (showExpiring) Color(0xFFFFF8EE)
                                     else MaterialTheme.colors.onSurface))
                     }
                 }
@@ -129,14 +122,14 @@ fun WearApp() {
                         items(expiring) { (name, label) ->
                             Card(onClick = {},
                                 backgroundPainter = CardDefaults.cardBackgroundPainter(
-                                    startBackgroundColor = Color(0xFF122B1B),
-                                    endBackgroundColor = Color(0xFF183723)),
+                                    startBackgroundColor = Color(0xFF142A1B),
+                                    endBackgroundColor = Color(0xFF142A1B)),
                                 contentColor = MaterialTheme.colors.onSurface) {
                                 Column {
                                     Text(name, style = MaterialTheme.typography.title3)
                                     Text(label, style = MaterialTheme.typography.body2,
                                         color = MaterialTheme.colors.secondary,
-                                        fontWeight = FontWeight.Bold)
+                                        fontWeight = FontWeight.Medium)
                                 }
                             }
                         }
@@ -169,10 +162,10 @@ fun WearApp() {
                                 colors = ToggleChipDefaults.toggleChipColors(
                                     checkedStartBackgroundColor = Color(0xFF1C4A2E),
                                     checkedEndBackgroundColor = Color(0xFF1C4A2E),
-                                    uncheckedStartBackgroundColor = Color(0xFF122B1B),
-                                    uncheckedEndBackgroundColor = Color(0xFF122B1B),
+                                    uncheckedStartBackgroundColor = Color(0xFF142A1B),
+                                    uncheckedEndBackgroundColor = Color(0xFF142A1B),
                                     checkedContentColor = Color(0xFFB9C6AC),
-                                    uncheckedContentColor = Color(0xFFF2E9D3),
+                                    uncheckedContentColor = Color(0xFFF3EEDF),
                                     checkedSecondaryContentColor = Color(0xFF8FA583),
                                     uncheckedSecondaryContentColor = Color(0xFFB9C6AC)),
                                 modifier = Modifier.fillMaxWidth())
@@ -182,4 +175,42 @@ fun WearApp() {
             }
         }
     }
+}
+
+@OptIn(ExperimentalTextApi::class)
+private fun wearTypography(): Typography {
+    val newsreader = FontFamily(
+        Font(R.font.newsreader_var, FontWeight.SemiBold,
+            variationSettings = FontVariation.Settings(
+                FontVariation.weight(600), FontVariation.Setting("opsz", 24f))),
+        Font(R.font.newsreader_var, FontWeight.Bold,
+            variationSettings = FontVariation.Settings(
+                FontVariation.weight(700), FontVariation.Setting("opsz", 24f))),
+    )
+    val plexSans = FontFamily(
+        Font(R.font.ibm_plex_sans_regular, FontWeight.Normal),
+        Font(R.font.ibm_plex_sans_medium, FontWeight.Medium),
+        Font(R.font.ibm_plex_sans_semibold, FontWeight.SemiBold),
+        Font(R.font.ibm_plex_sans_semibold, FontWeight.Bold),
+    )
+    val plexMono = FontFamily(
+        Font(R.font.ibm_plex_mono_regular, FontWeight.Normal),
+        Font(R.font.ibm_plex_mono_medium, FontWeight.Medium),
+        Font(R.font.ibm_plex_mono_medium, FontWeight.Bold),
+    )
+    val base = Typography()
+    return Typography(
+        display1 = base.display1.copy(fontFamily = newsreader, fontWeight = FontWeight.SemiBold),
+        display2 = base.display2.copy(fontFamily = newsreader, fontWeight = FontWeight.SemiBold),
+        display3 = base.display3.copy(fontFamily = newsreader, fontWeight = FontWeight.SemiBold),
+        title1 = base.title1.copy(fontFamily = newsreader, fontWeight = FontWeight.SemiBold),
+        title2 = base.title2.copy(fontFamily = newsreader, fontWeight = FontWeight.SemiBold),
+        title3 = base.title3.copy(fontFamily = plexSans, fontWeight = FontWeight.SemiBold),
+        body1 = base.body1.copy(fontFamily = plexSans),
+        body2 = base.body2.copy(fontFamily = plexSans),
+        button = base.button.copy(fontFamily = plexSans, fontWeight = FontWeight.SemiBold),
+        caption1 = base.caption1.copy(fontFamily = plexMono, fontWeight = FontWeight.Medium),
+        caption2 = base.caption2.copy(fontFamily = plexMono, fontWeight = FontWeight.Medium),
+        caption3 = base.caption3.copy(fontFamily = plexMono, fontWeight = FontWeight.Medium),
+    )
 }

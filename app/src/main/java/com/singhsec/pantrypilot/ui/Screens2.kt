@@ -36,8 +36,8 @@ import com.singhsec.pantrypilot.domain.*
 // ------------------------------------------------------------------ Recipes
 
 private val RecipeBands = listOf(
-    Color(0xFF2E7D4F), Color(0xFFC25E3A), Color(0xFFA8741A),
-    Color(0xFF1F7A80), Color(0xFF7A5C9E), Color(0xFFB4482A),
+    Color(0xFF2E7D4F), Color(0xFFA64B2A), Color(0xFF7A5510),
+    Color(0xFF175E63), Color(0xFF644A82), Color(0xFFA63A22),
 )
 
 @Composable
@@ -71,12 +71,12 @@ fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolea
             val band = RecipeBands[index % RecipeBands.size]
             val ready = ingredients.isNotEmpty() && missing.isEmpty()
             Column(Modifier.fillMaxWidth().animateItem()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(20.dp))
                 .background(p.paper)
-                .border(1.dp, p.line, RoundedCornerShape(24.dp))) {
+                .border(1.dp, p.line, RoundedCornerShape(20.dp))) {
                 // Appetizing header band in a per-recipe market color.
                 Box(Modifier.fillMaxWidth().background(band)
-                    .padding(horizontal = 18.dp, vertical = 14.dp)) {
+                    .padding(horizontal = 20.dp, vertical = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(recipe.title, style = MaterialTheme.typography.headlineSmall,
@@ -96,7 +96,7 @@ fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolea
                         }
                     }
                 }
-                Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     ReadinessRing(
                         fraction = if (ingredients.isEmpty()) 0f
                             else have.size.toFloat() / ingredients.size,
@@ -118,8 +118,8 @@ fun RecipesScreen(recipes: List<Recipe>, pantry: List<PantryItem>, isPro: Boolea
                 if (missing.isNotEmpty()) {
                     RipeButton("Add ${missing.size} missing to list",
                         { onAddMissing(missing) },
-                        Modifier.fillMaxWidth().padding(horizontal = 18.dp)
-                            .padding(bottom = 18.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+                            .padding(bottom = 20.dp),
                         Icons.Filled.ShoppingBasket)
                 }
             }
@@ -208,9 +208,9 @@ fun WasteScreen(waste: List<WasteEntry>, isPro: Boolean, onUpgrade: () -> Unit) 
         } else if (waste.isNotEmpty()) {
             item {
                 Column(Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .background(p.paper)
-                    .border(1.dp, p.line, RoundedCornerShape(24.dp))
+                    .border(1.dp, p.line, RoundedCornerShape(20.dp))
                     .padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -236,12 +236,12 @@ fun WasteScreen(waste: List<WasteEntry>, isPro: Boolean, onUpgrade: () -> Unit) 
                     "When you finish a pantry item, mark it used up or thrown away and it lands here.")
             }
         } else {
-            item { Eyebrow("The ledger", p.amber) }
+            item { SectionLabel("Ledger") }
             items(waste, key = { it.id }) { entry ->
                 Row(Modifier.fillMaxWidth().animateItem()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(p.paper)
-                    .border(1.dp, p.line, RoundedCornerShape(16.dp))
+                    .border(1.dp, p.line, RoundedCornerShape(14.dp))
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -315,14 +315,14 @@ fun PriceCalcScreen() {
             val loser = options[1 - best]
             val wPer = per100[best]; val lPer = per100[1 - best]
             Column(Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(20.dp))
                 .background(p.leafDeep)
                 .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${winner.label} wins.", style = MaterialTheme.typography.headlineMedium,
-                        color = Color(0xFFFFF6E8), modifier = Modifier.weight(1f))
-                    Stamp("Better value", p.amber)
+                        color = Color(0xFFFFF8EE), modifier = Modifier.weight(1f))
+                    Stamp("Better value", Color(0xFFFFC46B))
                 }
                 if (wPer != null && lPer != null && lPer > 0) {
                     val saving = ((lPer - wPer) / lPer * 100).toInt()
@@ -333,11 +333,11 @@ fun PriceCalcScreen() {
                 DashedDivider(color = Color(0xFF3E6B4C))
                 per100.forEachIndexed { i, v ->
                     if (v != null) Row(Modifier.fillMaxWidth()) {
-                        Text(options[i].label, fontFamily = FontFamily.Monospace,
+                        Text(options[i].label, fontFamily = PlexMono,
                             fontSize = 13.sp, color = Color(0xFFD8E8D2),
                             modifier = Modifier.weight(1f))
                         MonoText("${formatMoney(kotlin.math.round(v).toLong())} " +
-                            pricePerUnitLabel(unit), 14, Color(0xFFFFF6E8))
+                            pricePerUnitLabel(unit), 14, Color(0xFFFFF8EE))
                     }
                 }
             }
@@ -355,14 +355,14 @@ private fun PriceTicket(letter: String, price: String, onPrice: (String) -> Unit
         .background(p.paper)
         .border(if (winner) 2.dp else 1.dp, if (winner) p.sprout else p.line,
             RoundedCornerShape(20.dp))
-        .padding(18.dp),
+        .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(44.dp).clip(CircleShape)
                 .background(if (winner) p.sprout else p.paperAlt),
                 contentAlignment = Alignment.Center) {
-                Text(letter, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                Text(letter, fontFamily = NewsreaderDisplay, fontWeight = FontWeight.Bold,
                     fontSize = 20.sp, color = if (winner) Color.White else p.ink)
             }
             Column(Modifier.weight(1f)) {
@@ -371,7 +371,7 @@ private fun PriceTicket(letter: String, price: String, onPrice: (String) -> Unit
                 Text(if (per != null)
                         "${formatMoney(kotlin.math.round(per).toLong())} ${pricePerUnitLabel(unit)}"
                     else "Enter a price and size",
-                    fontFamily = FontFamily.Monospace, fontSize = 12.5.sp, color = p.inkSoft)
+                    fontFamily = PlexMono, fontSize = 13.sp, color = p.inkSoft)
             }
             if (winner) Stamp("Cheaper", p.sprout)
         }
@@ -432,19 +432,19 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         // Deep-leaf hero with the shelf illustration.
         Column(Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+            .clip(RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp))
             .background(p.leafDeep)
-            .padding(horizontal = 24.dp, vertical = 26.dp),
+            .padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Eyebrow("PantryLedger Pro", p.amber) }
+                Box(Modifier.weight(1f)) { Text("PantryLedger Pro", style = MaterialTheme.typography.titleMedium, color = Color(0xFFFFF8EE)) }
                 IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.Close, contentDescription = "Close",
-                        tint = Color(0xFFFFF6E8))
+                        tint = Color(0xFFFFF8EE))
                 }
             }
             Text("The whole\nmarket shelf.", style = MaterialTheme.typography.displayMedium,
-                color = Color(0xFFFFF6E8))
+                color = Color(0xFFFFF8EE))
             Text("Free: barcode scanning, 1 list, 50 items, expiry, export. " +
                 "Your data is never locked.",
                 style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD8E8D2))
@@ -457,15 +457,15 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                 .clip(RoundedCornerShape(20.dp))
                 .background(p.paper)
                 .border(1.dp, p.line, RoundedCornerShape(20.dp))
-                .padding(18.dp),
+                .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row {
                     Text("", Modifier.weight(1.4f))
-                    Text("FREE", fontSize = 10.5.sp, fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp, color = p.inkSoft,
+                    Text("FREE", fontFamily = PlexMono, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.9.sp, color = p.inkSoft,
                         modifier = Modifier.weight(0.7f))
-                    Text("PRO", fontSize = 10.5.sp, fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp, color = p.ripe,
+                    Text("PRO", fontFamily = PlexMono, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.9.sp, color = p.ripe,
                         modifier = Modifier.weight(0.7f))
                 }
                 DashedDivider()
@@ -482,9 +482,9 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(feature, style = MaterialTheme.typography.bodyMedium,
                             color = p.ink, modifier = Modifier.weight(1.4f))
-                        Text(free, fontFamily = FontFamily.Monospace, fontSize = 12.5.sp,
+                        Text(free, fontFamily = PlexMono, fontSize = 13.sp,
                             color = p.inkSoft, modifier = Modifier.weight(0.7f))
-                        Text(pro, fontFamily = FontFamily.Monospace, fontSize = 12.5.sp,
+                        Text(pro, fontFamily = PlexMono, fontSize = 13.sp,
                             fontWeight = FontWeight.Bold, color = p.leaf,
                             modifier = Modifier.weight(0.7f))
                     }
@@ -494,7 +494,7 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                 Row(Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
                     .background(p.sprout.copy(alpha = if (p.dark) 0.22f else 0.16f))
-                    .padding(18.dp),
+                    .padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = p.sprout)
@@ -515,7 +515,7 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                         .semantics {
                             contentDescription = "${offer.title}, ${offer.formattedPrice}"
                         }
-                        .padding(18.dp),
+                        .padding(20.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Column(Modifier.weight(1f),
@@ -523,8 +523,8 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Text(offer.title, style = MaterialTheme.typography.titleMedium,
-                                    color = if (annual) Color(0xFFFFF6E8) else p.ink)
-                                if (annual) Stamp("Best value", p.amber)
+                                    color = if (annual) Color(0xFFFFF8EE) else p.ink)
+                                if (annual) Stamp("Best value", Color(0xFFFFC46B))
                             }
                             if (annual) {
                                 Text(perMonthLine(offer.formattedPrice),
@@ -540,9 +540,9 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                         // Perforated ticket stub.
                         Box(Modifier.width(1.dp).height(48.dp)
                             .background(if (annual) Color(0xFF3E6B4C) else p.line))
-                        Text(offer.formattedPrice, fontFamily = FontFamily.Monospace,
-                            fontSize = 16.sp, fontWeight = FontWeight.Bold,
-                            color = if (annual) p.amber else p.leaf)
+                        Text(offer.formattedPrice, fontFamily = PlexMono,
+                            fontSize = 16.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum",
+                            color = if (annual) Color(0xFFFFC46B) else p.leaf)
                     }
                 }
                 if (selected?.hasFreeTrial == true) {
@@ -550,7 +550,7 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                         .clip(RoundedCornerShape(20.dp))
                         .background(p.paper)
                         .border(1.dp, p.line, RoundedCornerShape(20.dp))
-                        .padding(18.dp),
+                        .padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(
                             "Today" to "Trial starts. Nothing charged.",
@@ -558,8 +558,8 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                             "Day 7" to "Billed ${selected.formattedPrice} unless cancelled.",
                         ).forEach { (whenLabel, what) ->
                             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                Text(whenLabel, fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                                Text(whenLabel, fontFamily = PlexMono,
+                                    fontWeight = FontWeight.Medium, fontSize = 13.sp,
                                     color = p.ripe, modifier = Modifier.width(52.dp))
                                 Text(what, style = MaterialTheme.typography.bodyMedium,
                                     color = p.ink)
@@ -596,9 +596,8 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
 fun OnboardingScreen(onStarter: () -> Unit, onEmpty: () -> Unit) {
     val p = market()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-        .padding(horizontal = 24.dp, vertical = 20.dp),
+        .padding(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Eyebrow("PantryLedger · the fresh shelf")
         Text("Know what\nyou have.", style = MaterialTheme.typography.displayLarge, color = p.ink)
         Text("Use it before it goes off. Buy only what you need.",
             style = MaterialTheme.typography.headlineSmall, color = p.leaf)
@@ -616,7 +615,7 @@ fun OnboardingScreen(onStarter: () -> Unit, onEmpty: () -> Unit) {
                 LedgerRule()
                 Row(Modifier.padding(vertical = 9.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(number, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                    Text(number, fontFamily = PlexMono, fontWeight = FontWeight.Medium,
                         fontSize = 22.sp, color = p.ripe)
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(title, style = MaterialTheme.typography.titleMedium, color = p.ink)
@@ -652,7 +651,7 @@ fun MoreScreen(settings: AppSettings, isPro: Boolean,
         }
         item {
             Row(Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(20.dp))
                 .background(p.leafDeep)
                 .clickable(onClick = onPaywall)
                 .semantics { contentDescription = "PantryLedger Pro" }
@@ -660,18 +659,18 @@ fun MoreScreen(settings: AppSettings, isPro: Boolean,
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Icon(Icons.Filled.WorkspacePremium, contentDescription = null,
-                    tint = p.amber, modifier = Modifier.size(30.dp))
+                    tint = Color(0xFFFFC46B), modifier = Modifier.size(30.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(if (isPro) "Pro active" else "PantryLedger Pro",
                         style = MaterialTheme.typography.headlineSmall,
-                        color = Color(0xFFFFF6E8))
+                        color = Color(0xFFFFF8EE))
                     Text(if (isPro) "Unlimited items, auto-list, recipes, watch."
                          else "$3.99/mo · $19.99/yr with 7-day trial · $39.99 lifetime",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFFD8E8D2))
                 }
                 Icon(Icons.Filled.ChevronRight, contentDescription = null,
-                    tint = Color(0xFFFFF6E8))
+                    tint = Color(0xFFFFF8EE))
             }
         }
         item {
@@ -729,6 +728,9 @@ fun MoreScreen(settings: AppSettings, isPro: Boolean,
                     "dates are estimates; always follow the date printed on the package " +
                     "and your own judgement.",
                     style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
+                Text("Fonts: Newsreader, IBM Plex Sans and IBM Plex Mono, " +
+                    "SIL Open Font License 1.1.",
+                    style = MaterialTheme.typography.bodySmall, color = p.inkSoft)
                 TextButton(onClick = {
                     uriHandler.openUri("https://pantrypilot.singhsec.com/pantrypilot-privacy")
                 }) { Text("Privacy policy", color = p.leaf) }
@@ -744,12 +746,12 @@ fun MoreScreen(settings: AppSettings, isPro: Boolean,
 private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     val p = market()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Eyebrow(title, p.amber)
+        SectionLabel(title)
         Column(Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(p.paper)
             .border(1.dp, p.line, RoundedCornerShape(20.dp))
-            .padding(18.dp),
+            .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content)
     }

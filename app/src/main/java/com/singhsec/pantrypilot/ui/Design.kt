@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -86,16 +85,20 @@ fun categoryColor(category: String, p: MarketPalette): Color = when (category) {
 @Composable
 fun Eyebrow(text: String, color: Color = market().ripe) {
     Text(text.uppercase(), style = MaterialTheme.typography.labelSmall,
-        color = color, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
+        color = color, letterSpacing = 0.9.sp, fontWeight = FontWeight.Bold)
 }
 
-/** Screen masthead: eyebrow + serif headline + optional standfirst. */
+@Composable
+fun SectionLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.titleSmall, color = market().ink)
+}
+
+/** Screen masthead: Newsreader headline. Eyebrow kept in the API, not rendered. */
 @Composable
 fun Masthead(eyebrow: String, title: String, standfirst: String? = null,
              titleColor: Color = market().ink) {
     val p = market()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Eyebrow(eyebrow)
         Text(title, style = MaterialTheme.typography.displaySmall, color = titleColor)
         if (standfirst != null) {
             Text(standfirst, style = MaterialTheme.typography.bodyMedium, color = p.inkSoft)
@@ -106,8 +109,9 @@ fun Masthead(eyebrow: String, title: String, standfirst: String? = null,
 @Composable
 fun MonoText(text: String, size: Int = 14, color: Color = market().ink,
              weight: FontWeight = FontWeight.SemiBold, modifier: Modifier = Modifier) {
-    Text(text, modifier = modifier, fontFamily = FontFamily.Monospace,
-        fontSize = size.sp, fontWeight = weight, color = color, maxLines = 1)
+    Text(text, modifier = modifier, fontFamily = PlexMono,
+        fontSize = size.sp, fontWeight = weight, color = color, maxLines = 1,
+        fontFeatureSettings = "tnum")
 }
 
 /** Hairline rule with a leaf-dot, like a ruled ledger page. */
@@ -142,7 +146,7 @@ fun Stamp(text: String, color: Color, modifier: Modifier = Modifier, angle: Floa
         .border(1.5.dp, color, RoundedCornerShape(4.dp))
         .padding(horizontal = 7.dp, vertical = 2.dp)) {
         Text(text.uppercase(), color = color, fontSize = 10.sp,
-            fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, maxLines = 1)
+            fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp, maxLines = 1)
     }
 }
 
@@ -157,7 +161,7 @@ fun CategoryGlyph(category: String, modifier: Modifier = Modifier, size: Dp = 48
     val p = market()
     val tint = categoryColor(category, p)
     Box(modifier.size(size)
-        .clip(RoundedCornerShape(size * 0.32f))
+        .clip(RoundedCornerShape(10.dp))
         .background(tint.copy(alpha = if (p.dark) 0.22f else 0.14f))
         .semantics { contentDescription = category },
         contentAlignment = Alignment.Center) {
@@ -325,10 +329,10 @@ fun ExpiryDial(item: PantryItem, modifier: Modifier = Modifier, size: Dp = 58.dp
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(numeral, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+            Text(numeral, fontFamily = PlexMono, fontWeight = FontWeight.Medium,
                 fontSize = (size.value * 0.34f).sp, color = color, maxLines = 1,
-                lineHeight = (size.value * 0.36f).sp)
-            Text(unit, fontSize = 8.sp, fontWeight = FontWeight.Bold,
+                lineHeight = (size.value * 0.36f).sp, fontFeatureSettings = "tnum")
+            Text(unit, fontFamily = PlexMono, fontSize = 9.sp, fontWeight = FontWeight.Medium,
                 letterSpacing = 0.4.sp, color = p.inkSoft, maxLines = 1)
         }
     }
@@ -339,7 +343,7 @@ fun ExpiryDial(item: PantryItem, modifier: Modifier = Modifier, size: Dp = 58.dp
 fun ExpiryChip(item: PantryItem) {
     val p = market()
     val color = expiryColor(expiryStatus(item.expiryEpochDay), p)
-    Box(Modifier.clip(RoundedCornerShape(50))
+    Box(Modifier.clip(RoundedCornerShape(10.dp))
         .background(color.copy(alpha = if (p.dark) 0.24f else 0.15f))
         .padding(horizontal = 9.dp, vertical = 3.dp)) {
         Text(expiryLabel(item.expiryEpochDay), color = color,
@@ -377,9 +381,9 @@ fun ShelfRow(item: PantryItem, onClick: () -> Unit, onUseOne: () -> Unit,
     val locColor = locationColor(item.location, p)
     val low = item.lowThreshold > 0 && item.quantity <= item.lowThreshold
     Row(modifier.fillMaxWidth()
-        .clip(RoundedCornerShape(20.dp))
+        .clip(RoundedCornerShape(14.dp))
         .background(p.paper)
-        .border(1.dp, p.line, RoundedCornerShape(20.dp))
+        .border(1.dp, p.line, RoundedCornerShape(14.dp))
         .clickable(onClick = onClick)
         .semantics {
             contentDescription = "${item.name}, ${formatQty(item.quantity)} ${item.unit}, " +
@@ -408,8 +412,8 @@ fun ShelfRow(item: PantryItem, onClick: () -> Unit, onUseOne: () -> Unit,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 QuantityPips(item)
                 if (low) {
-                    Text("LOW STOCK", fontSize = 9.5.sp, fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp, color = p.ripe)
+                    Text("LOW STOCK", fontFamily = PlexMono, fontSize = 10.sp, fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.9.sp, color = p.ripe)
                 }
             }
         }
@@ -459,9 +463,9 @@ fun MarketChip(label: String, selected: Boolean, onClick: () -> Unit,
                modifier: Modifier = Modifier, dotColor: Color? = null) {
     val p = market()
     Row(modifier.heightIn(min = 40.dp)
-        .clip(RoundedCornerShape(50))
+        .clip(RoundedCornerShape(10.dp))
         .background(if (selected) p.leafButton else p.paper)
-        .border(1.dp, if (selected) p.leafButton else p.line, RoundedCornerShape(50))
+        .border(1.dp, if (selected) p.leafButton else p.line, RoundedCornerShape(10.dp))
         .clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = label }
         .padding(horizontal = 14.dp, vertical = 9.dp),
@@ -481,7 +485,7 @@ fun LeafButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
                icon: ImageVector? = null, enabled: Boolean = true) {
     val p = market()
     Button(onClick = onClick, modifier = modifier.heightIn(min = 54.dp), enabled = enabled,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = p.leafButton, contentColor = p.onLeafButton)) {
         if (icon != null) {
@@ -497,7 +501,7 @@ fun RipeButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
                icon: ImageVector? = null, enabled: Boolean = true) {
     val p = market()
     Button(onClick = onClick, modifier = modifier.heightIn(min = 54.dp), enabled = enabled,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = p.ripe, contentColor = p.onRipe)) {
         if (icon != null) {
@@ -513,7 +517,7 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
                 icon: ImageVector? = null) {
     val p = market()
     OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 54.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.2.dp, p.line),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = p.ink)) {
         if (icon != null) {
@@ -529,8 +533,8 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 fun ScanHero(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val p = market()
     Box(modifier.fillMaxWidth().height(104.dp)
-        .clip(RoundedCornerShape(24.dp))
-        .background(Brush.horizontalGradient(listOf(p.leafDeep, p.leafButton)))
+        .clip(RoundedCornerShape(20.dp))
+        .background(p.leafDeep)
         .clickable(role = Role.Button, onClick = onClick)
         .semantics {
             contentDescription = "Scan barcode to add an item"
@@ -542,10 +546,10 @@ fun ScanHero(onClick: () -> Unit, modifier: Modifier = Modifier) {
             var x = 0f
             widths.forEachIndexed { i, wdt ->
                 if (i % 2 == 0) {
-                    drawRoundRect(Color.White.copy(alpha = 0.85f), Offset(x, 0f),
-                        Size(wdt * 2.2f, size.height), CornerRadius(2f))
+                    drawRoundRect(Color.White.copy(alpha = 0.55f), Offset(x, 0f),
+                        Size(wdt * 1.6f, size.height), CornerRadius(2f))
                 }
-                x += wdt * 2.2f + 4f
+                x += wdt * 1.6f + 4f
             }
             // scan line
             drawLine(p.ripe, Offset(0f, size.height / 2), Offset(size.width, size.height / 2),
@@ -554,9 +558,8 @@ fun ScanHero(onClick: () -> Unit, modifier: Modifier = Modifier) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
             .align(Alignment.CenterStart),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Eyebrow("Fastest way in · free", p.amber)
             Text("Scan to stock", style = MaterialTheme.typography.headlineMedium,
-                color = Color(0xFFFFF6E8))
+                color = Color(0xFFFFF8EE))
         }
     }
 }
@@ -574,10 +577,10 @@ fun LedgerStats(stats: List<Triple<String, String, Color>>) {
                 }
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(value, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
-                        fontSize = 30.sp, color = color, maxLines = 1)
-                    Text(label.uppercase(), fontSize = 9.5.sp, fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp, color = p.inkSoft, maxLines = 2,
+                    Text(value, fontFamily = NewsreaderDisplay, fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp, color = color, maxLines = 1, fontFeatureSettings = "tnum")
+                    Text(label.uppercase(), fontFamily = PlexMono, fontSize = 10.sp, fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.9.sp, color = p.inkSoft, maxLines = 2,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
@@ -671,7 +674,7 @@ fun ShelfIllustration(modifier: Modifier = Modifier, sparse: Boolean = false,
             drawCircle(color, 4f, Offset(x + jw * 0.5f, shelfY - jh * 0.42f))
         }
         fun plank(y: Float) {
-            val plankColor = if (onDark) Color(0xFFFFF6E8) else p.leaf.copy(alpha = 0.45f)
+            val plankColor = if (onDark) Color(0xFFFFF8EE) else p.leaf.copy(alpha = 0.45f)
             drawRoundRect(plankColor, Offset(w * 0.06f, y), Size(w * 0.88f, 9f),
                 CornerRadius(4f))
             listOf(0.14f, 0.86f).forEach { fx ->
@@ -700,14 +703,14 @@ fun ShelfIllustration(modifier: Modifier = Modifier, sparse: Boolean = false,
             }
             jar(w * 0.42f, shelf2, w * 0.13f, h * 0.26f, p.amber)
         } else {
-            jar(w * 0.12f, shelf1, w * 0.11f, h * 0.34f, if (onDark) Color(0xFF8FD694) else p.sprout)
+            jar(w * 0.12f, shelf1, w * 0.11f, h * 0.34f, if (onDark) Color(0xFF9BD18B) else p.sprout)
             jar(w * 0.27f, shelf1, w * 0.09f, h * 0.26f, if (onDark) Color(0xFFFF9E4F) else p.ripe)
             jar(w * 0.40f, shelf1, w * 0.12f, h * 0.38f, if (onDark) Color(0xFFFFC46B) else p.amber)
             jar(w * 0.68f, shelf1, w * 0.10f, h * 0.30f, categoryColor("Drinks", p))
             jar(w * 0.82f, shelf1, w * 0.08f, h * 0.22f, categoryColor("Bakery", p))
             jar(w * 0.16f, shelf2, w * 0.13f, h * 0.28f, categoryColor("Pantry staples", p))
             jar(w * 0.36f, shelf2, w * 0.09f, h * 0.24f, if (onDark) Color(0xFFFF9270) else p.clay)
-            jar(w * 0.58f, shelf2, w * 0.12f, h * 0.32f, if (onDark) Color(0xFF8FD694) else p.sprout)
+            jar(w * 0.58f, shelf2, w * 0.12f, h * 0.32f, if (onDark) Color(0xFF9BD18B) else p.sprout)
             jar(w * 0.76f, shelf2, w * 0.10f, h * 0.26f, if (onDark) Color(0xFFFF9E4F) else p.ripe)
         }
         plank(shelf1)
@@ -720,9 +723,9 @@ fun EmptyShelf(title: String, body: String, onAction: (() -> Unit)? = null,
                actionLabel: String = "") {
     val p = market()
     Column(Modifier.fillMaxWidth()
-        .clip(RoundedCornerShape(24.dp))
+        .clip(RoundedCornerShape(14.dp))
         .background(p.paper)
-        .border(1.dp, p.line, RoundedCornerShape(24.dp))
+        .border(1.dp, p.line, RoundedCornerShape(14.dp))
         .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -763,8 +766,9 @@ fun ReadinessRing(fraction: Float, centerText: String, modifier: Modifier = Modi
                     style = Stroke(strokeW, cap = StrokeCap.Round))
             }
         }
-        Text(centerText, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
-            fontSize = (size.value * 0.30f).sp, color = p.ink, maxLines = 1)
+        Text(centerText, fontFamily = PlexMono, fontWeight = FontWeight.Medium,
+            fontSize = (size.value * 0.30f).sp, color = p.ink, maxLines = 1,
+            fontFeatureSettings = "tnum")
     }
 }
 
@@ -792,10 +796,10 @@ fun WasteDonut(used: Int, thrown: Int, modifier: Modifier = Modifier, size: Dp =
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$pct%", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
-                fontSize = 40.sp, color = p.ink, maxLines = 1)
-            Text("USED, NOT THROWN", fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp, color = p.inkSoft, maxLines = 1)
+            Text("$pct%", fontFamily = NewsreaderDisplay, fontWeight = FontWeight.SemiBold,
+                fontSize = 40.sp, color = p.ink, maxLines = 1, fontFeatureSettings = "tnum")
+            Text("USED, NOT THROWN", fontFamily = PlexMono, fontSize = 10.sp, fontWeight = FontWeight.Medium,
+                letterSpacing = 0.9.sp, color = p.inkSoft, maxLines = 1)
         }
     }
 }
@@ -815,14 +819,14 @@ fun MarketNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
             Tab.entries.forEach { t ->
                 val active = t == selected
                 Column(Modifier.weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable(role = Role.Tab, onClick = { onSelect(t) })
                     .semantics { contentDescription = t.label }
                     .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Box(Modifier.width(52.dp).height(32.dp)
-                        .clip(RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(10.dp))
                         .background(if (active) p.leafButton else Color.Transparent),
                         contentAlignment = Alignment.Center) {
                         Icon(t.icon, contentDescription = null,
@@ -830,7 +834,7 @@ fun MarketNavBar(selected: Tab, onSelect: (Tab) -> Unit) {
                             modifier = Modifier.size(22.dp))
                     }
                     Text(t.label, fontSize = 11.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        fontFamily = PlexSans, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                         color = if (active) p.leaf else p.inkSoft, maxLines = 1)
                 }
             }

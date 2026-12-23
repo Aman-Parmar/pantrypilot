@@ -1,19 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- jars on two market shelves -->
-    <path android:fillColor="#8FD694" android:pathData="M34,34h12v18h-12z"/>
-    <path android:fillColor="#FFF6E8" android:pathData="M33,31h14v4h-14z"/>
-    <path android:fillColor="#FF9E4F" android:pathData="M50,40h11v12h-11z"/>
-    <path android:fillColor="#FFF6E8" android:pathData="M49,37h13v4h-13z"/>
-    <path android:fillColor="#FFC46B" android:pathData="M65,32h10v20h-10z"/>
-    <path android:fillColor="#FFF6E8" android:pathData="M64,29h12v4h-12z"/>
-    <path android:fillColor="#FFF6E8" android:pathData="M28,54h52v5h-52z"/>
-    <path android:fillColor="#FFC46B" android:pathData="M36,64h11v14h-11z"/>
-    <path android:fillColor="#FFF6E8" android:pathData="M35,61h13v4h-13z"/>
-    <path android:fillColor="#8FD694" android:pathData="M53,68h10v10h-10z"/>
-    <path android:fillColor="#FFF6E8" android:pathData="M52,65h12v4h-12z"/>
-    <!-- leaf sprig -->
-    <path android:fillColor="#FF9E4F" android:pathData="M70,78c-6,0 -10,-4 -10,-10 6,0 10,4 10,10z"/>
-    <path android:fillColor="#FFF6E8" android:pathData="M28,80h52v5h-52z"/>
+    <!-- one jar + expiry dial, flat leaf/cream -->
+    <path android:fillColor="#B94A00" android:pathData="M38,25h32v9h-32z"/>
+    <path android:fillColor="#FFF8EE" android:pathData="M35,36h38v48c0,4 -3,7 -7,7h-24c-4,0 -7,-3 -7,-7z"/>
+    <path android:fillColor="#DCE8C8" android:pathData="M35,62h38v22c0,4 -3,7 -7,7h-24c-4,0 -7,-3 -7,-7z"/>
+    <path android:fillColor="#FFF8EE" android:pathData="M78,64m-15,0a15,15 0,1 1,30 0a15,15 0,1 1,-30 0"/>
+    <path android:strokeColor="#B94A00" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M78,54a10,10 0,1 1,-7 17"/>
+    <path android:fillColor="#14532D" android:pathData="M76.5,59h3v10h-3z"/>
 </vector>

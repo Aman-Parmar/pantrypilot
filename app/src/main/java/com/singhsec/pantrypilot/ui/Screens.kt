@@ -159,7 +159,7 @@ fun PantryScreen(pantry: List<PantryItem>, isPro: Boolean,
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
                 placeholder = { Text("Search the shelves…") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search") },
-                singleLine = true, shape = RoundedCornerShape(18.dp),
+                singleLine = true, shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = p.paper, unfocusedContainerColor = p.paper,
                     focusedBorderColor = p.leaf, unfocusedBorderColor = p.line))
@@ -263,18 +263,18 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
 
         // The receipt itself: paper, monospace, dotted leaders.
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp)
-            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+            .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(p.paper)
-            .border(1.dp, p.line, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))) {
+            .border(1.dp, p.line, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))) {
             LazyColumn(Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 item {
                     Column(horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth()) {
-                        Text("PANTRYLEDGER MARKET", fontFamily = FontFamily.Monospace,
+                        Text("PANTRYLEDGER MARKET", fontFamily = PlexMono,
                             fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                            letterSpacing = 2.sp, color = p.ink)
+                            fontFamily = PlexMono, letterSpacing = 0.9.sp, color = p.ink)
                         MonoText("${current?.name ?: "Groceries"} · ${todayLine()}",
                             11, p.inkSoft, FontWeight.Normal)
                         Spacer(Modifier.height(6.dp))
@@ -287,7 +287,7 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(newItem, { newItem = it }, Modifier.weight(1f),
                             placeholder = {
-                                Text("add an item…", fontFamily = FontFamily.Monospace)
+                                Text("add an item…", fontFamily = PlexMono)
                             },
                             singleLine = true, shape = RoundedCornerShape(14.dp),
                             colors = OutlinedTextFieldDefaults.colors(
@@ -323,7 +323,7 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
                                 .clip(RoundedCornerShape(50))
                                 .background(categoryColor(category, p)))
                             Text(category.uppercase(), fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp,
+                                fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp,
                                 color = categoryColor(category, p))
                             Box(Modifier.weight(1f).height(1.dp).background(p.line))
                         }
@@ -358,21 +358,21 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
             .padding(horizontal = 20.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("EST. TOTAL · LAST PRICES", fontSize = 9.5.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp,
-                        color = p.amber)
+                    Text("EST. TOTAL · LAST PRICES", fontSize = 10.sp,
+                        fontFamily = PlexMono, fontWeight = FontWeight.Medium, letterSpacing = 0.9.sp,
+                        color = Color(0xFFFFC46B))
                     Row(verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(formatMoney(total), fontFamily = FontFamily.Monospace,
-                            fontSize = 28.sp, fontWeight = FontWeight.Bold,
-                            color = androidx.compose.ui.graphics.Color(0xFFFFF6E8))
+                        Text(formatMoney(total), fontFamily = PlexMono,
+                            fontSize = 28.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum",
+                            color = androidx.compose.ui.graphics.Color(0xFFFFF8EE))
                         Text("${openItems.size} to get · ${items.size - openItems.size} in basket",
                             style = MaterialTheme.typography.bodySmall,
                             color = androidx.compose.ui.graphics.Color(0xFFC9DCC2))
                     }
                 }
                 TextButton(onClick = onClearChecked) {
-                    Text("Clear checked", color = p.amber)
+                    Text("Clear checked", color = Color(0xFFFFC46B))
                 }
                 if (current != null && (current.isTemplate || realLists.size > 1)) {
                     TextButton(onClick = { confirmDeleteList = true }) {

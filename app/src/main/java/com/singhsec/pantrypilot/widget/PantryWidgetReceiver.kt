@@ -45,12 +45,12 @@ class PantryWidget : GlanceAppWidget() {
     }
 }
 
-private val LeafDeep = ColorProvider(Color(0xFF0B3D22))
-private val Cream = ColorProvider(Color(0xFFFFF6E8))
+private val LeafDeep = ColorProvider(Color(0xFF14532D))
+private val Cream = ColorProvider(Color(0xFFFFF8EE))
 private val CreamSoft = ColorProvider(Color(0xFFC9DCC2))
 private val Amber = ColorProvider(Color(0xFFFFC46B))
 private val Ripe = ColorProvider(Color(0xFFFF9E4F))
-private val Sprout = ColorProvider(Color(0xFF8FD694))
+private val Sprout = ColorProvider(Color(0xFF9BD18B))
 private val Clay = ColorProvider(Color(0xFFFF9270))
 
 @Composable
@@ -60,10 +60,10 @@ private fun WidgetContent(
     Column(
         modifier = GlanceModifier.fillMaxSize()
             .background(LeafDeep)
-            .cornerRadius(24.dp).padding(16.dp)
+            .cornerRadius(20.dp).padding(16.dp)
             .clickable(actionStartActivity<MainActivity>())
     ) {
-        Text("PANTRYLEDGER · USE FIRST", style = TextStyle(
+        Text("USE FIRST", style = TextStyle(
             fontWeight = FontWeight.Bold, fontSize = 10.sp, color = Amber))
         Spacer(GlanceModifier.height(6.dp))
         if (expiring.isEmpty()) {

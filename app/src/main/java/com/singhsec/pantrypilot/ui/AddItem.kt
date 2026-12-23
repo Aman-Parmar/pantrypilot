@@ -137,14 +137,13 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 CategoryGlyph(category, size = 56.dp)
                 Column(Modifier.weight(1f)) {
-                    Eyebrow(if (initial == null) "Stock the shelf" else "On the shelf")
                     Text(if (initial == null) "Add an item" else "Edit item",
                         style = MaterialTheme.typography.displaySmall, color = p.ink)
                 }
             }
             if (scannedBarcode != null) {
                 Row(Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(p.sprout.copy(alpha = if (p.dark) 0.20f else 0.15f))
                     .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -159,16 +158,16 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Eyebrow("What is it?", p.amber)
+                SectionLabel("What is it?")
                 OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(),
                     placeholder = { Text("Greek yogurt") }, singleLine = true,
-                    shape = RoundedCornerShape(18.dp), colors = fieldColors(),
+                    shape = RoundedCornerShape(14.dp), colors = fieldColors(),
                     textStyle = MaterialTheme.typography.titleLarge)
             }
 
             // Big forgiving quantity stepper.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Eyebrow("How much?", p.amber)
+                SectionLabel("How much?")
                 Row(Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
                     .background(p.paper)
@@ -185,7 +184,7 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
                             singleLine = true, isError = qtyValue == null,
                             shape = RoundedCornerShape(14.dp), colors = fieldColors(),
                             textStyle = MaterialTheme.typography.headlineMedium.copy(
-                                fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center),
+                                fontFamily = PlexMono, textAlign = TextAlign.Center),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                         Text(unit, style = MaterialTheme.typography.labelMedium, color = p.inkSoft)
                     }
@@ -197,7 +196,7 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Eyebrow("Where does it live?", p.amber)
+                SectionLabel("Where does it live?")
                 FlowRowChips(LOCATIONS + "Custom…", location,
                     dotColors = (LOCATIONS + "Custom…").associateWith {
                         if (it == "Custom…") null else locationColor(it, p)
@@ -205,13 +204,13 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
                 if (location == "Custom…") {
                     OutlinedTextField(customLocation, { customLocation = it },
                         Modifier.fillMaxWidth(), label = { Text("Custom location") },
-                        singleLine = true, shape = RoundedCornerShape(16.dp),
+                        singleLine = true, shape = RoundedCornerShape(14.dp),
                         colors = fieldColors())
                 }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Eyebrow("Category", p.amber)
+                SectionLabel("Category")
                 FlowRowChips(CATEGORIES, category,
                     dotColors = CATEGORIES.associateWith { categoryColor(it, p) }) {
                     category = it; refreshExpirySuggestion()
@@ -220,7 +219,7 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
 
             // Expiry ticket with a live dial preview of the chosen date.
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Eyebrow("Use-by date", p.amber)
+                SectionLabel("Use-by date")
                 Row(Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
                     .background(p.paper)
@@ -256,17 +255,17 @@ fun ItemEditorScreen(initial: PantryItem?, scannedBarcode: String?,
                 OutlinedTextField(price, { price = it }, Modifier.weight(1f),
                     label = { Text("Last price $ (optional)") }, singleLine = true,
                     isError = price.isNotBlank() && priceValue == null,
-                    shape = RoundedCornerShape(16.dp), colors = fieldColors(),
+                    shape = RoundedCornerShape(14.dp), colors = fieldColors(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 OutlinedTextField(lowThreshold, { lowThreshold = it }, Modifier.weight(1f),
                     label = { Text("Low-stock at (0 = off)") }, singleLine = true,
                     isError = lowValue == null,
-                    shape = RoundedCornerShape(16.dp), colors = fieldColors(),
+                    shape = RoundedCornerShape(14.dp), colors = fieldColors(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
 
             OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(),
-                label = { Text("Notes") }, shape = RoundedCornerShape(16.dp),
+                label = { Text("Notes") }, shape = RoundedCornerShape(14.dp),
                 colors = fieldColors())
 
             photoUri?.let { uriString ->
