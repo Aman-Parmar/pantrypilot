@@ -541,7 +541,7 @@ fun PaywallScreen(offers: List<OfferInfo>, isPro: Boolean,
                         Box(Modifier.width(1.dp).height(48.dp)
                             .background(if (annual) Color(0xFF3E6B4C) else p.line))
                         Text(offer.formattedPrice, fontFamily = PlexMono,
-                            fontSize = 16.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum",
+                            fontSize = 16.sp, fontWeight = FontWeight.Medium, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
                             color = if (annual) Color(0xFFFFC46B) else p.leaf)
                     }
                 }

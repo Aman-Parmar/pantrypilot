@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -273,8 +274,8 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
                     Column(horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.fillMaxWidth()) {
                         Text("PANTRYLEDGER MARKET", fontFamily = PlexMono,
-                            fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                            fontFamily = PlexMono, letterSpacing = 0.9.sp, color = p.ink)
+                            fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.9.sp, color = p.ink)
                         MonoText("${current?.name ?: "Groceries"} · ${todayLine()}",
                             11, p.inkSoft, FontWeight.Normal)
                         Spacer(Modifier.height(6.dp))
@@ -364,7 +365,7 @@ fun ListsScreen(lists: List<ShoppingList>, selectedId: Long?, items: List<ListIt
                     Row(verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(formatMoney(total), fontFamily = PlexMono,
-                            fontSize = 28.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum",
+                            fontSize = 28.sp, fontWeight = FontWeight.Medium, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
                             color = androidx.compose.ui.graphics.Color(0xFFFFF8EE))
                         Text("${openItems.size} to get · ${items.size - openItems.size} in basket",
                             style = MaterialTheme.typography.bodySmall,

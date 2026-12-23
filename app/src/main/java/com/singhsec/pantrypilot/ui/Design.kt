@@ -111,7 +111,7 @@ fun MonoText(text: String, size: Int = 14, color: Color = market().ink,
              weight: FontWeight = FontWeight.SemiBold, modifier: Modifier = Modifier) {
     Text(text, modifier = modifier, fontFamily = PlexMono,
         fontSize = size.sp, fontWeight = weight, color = color, maxLines = 1,
-        fontFeatureSettings = "tnum")
+        style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
 }
 
 /** Hairline rule with a leaf-dot, like a ruled ledger page. */
@@ -331,7 +331,7 @@ fun ExpiryDial(item: PantryItem, modifier: Modifier = Modifier, size: Dp = 58.dp
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(numeral, fontFamily = PlexMono, fontWeight = FontWeight.Medium,
                 fontSize = (size.value * 0.34f).sp, color = color, maxLines = 1,
-                lineHeight = (size.value * 0.36f).sp, fontFeatureSettings = "tnum")
+                lineHeight = (size.value * 0.36f).sp, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
             Text(unit, fontFamily = PlexMono, fontSize = 9.sp, fontWeight = FontWeight.Medium,
                 letterSpacing = 0.4.sp, color = p.inkSoft, maxLines = 1)
         }
@@ -578,7 +578,7 @@ fun LedgerStats(stats: List<Triple<String, String, Color>>) {
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(value, fontFamily = NewsreaderDisplay, fontWeight = FontWeight.Bold,
-                        fontSize = 30.sp, color = color, maxLines = 1, fontFeatureSettings = "tnum")
+                        fontSize = 30.sp, color = color, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
                     Text(label.uppercase(), fontFamily = PlexMono, fontSize = 10.sp, fontWeight = FontWeight.Medium,
                         letterSpacing = 0.9.sp, color = p.inkSoft, maxLines = 2,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -768,7 +768,7 @@ fun ReadinessRing(fraction: Float, centerText: String, modifier: Modifier = Modi
         }
         Text(centerText, fontFamily = PlexMono, fontWeight = FontWeight.Medium,
             fontSize = (size.value * 0.30f).sp, color = p.ink, maxLines = 1,
-            fontFeatureSettings = "tnum")
+            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
     }
 }
 
@@ -797,7 +797,7 @@ fun WasteDonut(used: Int, thrown: Int, modifier: Modifier = Modifier, size: Dp =
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("$pct%", fontFamily = NewsreaderDisplay, fontWeight = FontWeight.SemiBold,
-                fontSize = 40.sp, color = p.ink, maxLines = 1, fontFeatureSettings = "tnum")
+                fontSize = 40.sp, color = p.ink, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
             Text("USED, NOT THROWN", fontFamily = PlexMono, fontSize = 10.sp, fontWeight = FontWeight.Medium,
                 letterSpacing = 0.9.sp, color = p.inkSoft, maxLines = 1)
         }

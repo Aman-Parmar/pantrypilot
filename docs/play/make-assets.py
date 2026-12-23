@@ -10,18 +10,23 @@ from PIL import Image, ImageDraw, ImageFont
 
 SRC = "/tmp/shots"
 OUT = os.path.join(os.path.dirname(__file__), "screenshots")
-LEAF = (18, 61, 36)       # leaf deep
-CREAM = (255, 246, 232)
-RIPE = (232, 106, 23)
+LEAF = (20, 83, 45)       # leaf #14532D
+CREAM = (255, 248, 238)   # #FFF8EE
+RIPE = (185, 74, 0)       # #B94A00, AA on cream
 AMBER = (255, 196, 107)
 
+FONT_DIR = os.path.join(os.path.dirname(__file__), "..", "..",
+                        "app", "src", "main", "res", "font")
 def font(size, serif=True):
-    paths = ["/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf" if serif
-             else "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
-    for p in paths:
-        if os.path.exists(p):
-            return ImageFont.truetype(p, size)
-    return ImageFont.load_default()
+    # Bundled app fonts: Newsreader (variable, set 600/opsz) + Plex Mono.
+    if serif:
+        f = ImageFont.truetype(os.path.join(FONT_DIR, "newsreader_var.ttf"), size)
+        try:
+            f.set_variation_by_axes([600, min(max(size, 18), 72)])
+        except Exception:
+            pass
+        return f
+    return ImageFont.truetype(os.path.join(FONT_DIR, "ibm_plex_mono_medium.ttf"), size)
 
 def load(name):
     im = Image.open(os.path.join(SRC, name)).convert("RGB")
@@ -87,8 +92,8 @@ def main():
     # jar body
     d.rounded_rectangle([156, 150, 356, 430], 36, fill=CREAM)
     d.rounded_rectangle([176, 108, 336, 158], 18, fill=RIPE)       # lid
-    d.rounded_rectangle([156, 300, 356, 430], 36, fill=(214, 232, 200))  # contents
-    d.rectangle([156, 300, 356, 340], fill=(214, 232, 200))
+    d.rounded_rectangle([156, 300, 356, 430], 36, fill=(220, 232, 200))  # contents
+    d.rectangle([156, 300, 356, 340], fill=(220, 232, 200))
     # expiry dial badge, bottom-right
     cx, cy, r = 368, 392, 86
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=CREAM)
