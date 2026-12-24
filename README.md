@@ -23,3 +23,7 @@ package keep the working name
 Build proof is GitHub Actions CI (unit tests, lint, assembleDebug,
 bundleRelease, merged-manifest INTERNET check, Roborazzi screenshots in
 docs/screenshots/). Play submission pack: docs/play/ (listing, forms, billing).
+
+## License
+
+Proprietary. All rights reserved. See [LICENSE](LICENSE). No commercial use without written permission.
